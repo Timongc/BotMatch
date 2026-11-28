@@ -18,24 +18,24 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
+import static workers.LabelTextModification.*;
+
 public class BotMatchApplication extends Application {
 
-    private final HashMap<String, Label> texts = new HashMap<>();
-
-    private VBox body;
+    private ExecutorService executor;
 
     @Override
     public void start(Stage stage) {
 
         // Top structure
-        Button button1 = new Button("Button 1");
-        Label shortText = new Label("BotMatch Statistics");
-        Button button2 = new Button("Button 2");
+        Button button1 = new Button("-1m");
+        Label shortText = new Label("06:00");
+        Button button2 = new Button("+1m");
 
         shortText.setStyle("-fx-text-fill: white;");
 
-        HBox top = new HBox(15, button1, shortText, button2);
-        top.setAlignment(Pos.CENTER);
+        HBox time = new HBox(15, button1, shortText, button2);
+        time.setAlignment(Pos.CENTER);
 
         // Main body
         body = new VBox(15);
@@ -43,15 +43,27 @@ public class BotMatchApplication extends Application {
         body.setStyle("-fx-background-color: black;");
 
         // Register labels
-        texts.put("top", shortText);
+        texts.put("time", shortText);
 
-        addText("messages", "Messages: 150");
-        addText("users", "Active users: 25");
-        addText("response", "Response time: 2.4s");
+        List<Bot> bots = initializeBots();
+
+        addInitialBotsToLabels(bots);
+
+        ///
+        executor = Executors.newFixedThreadPool(bots.size());
+
+        List<Future<?>> threads = new ArrayList<>();
+
+        for (Bot bot : bots) {
+            Future<?> future = executor.submit(() -> BotCycle.cycle(bot));
+
+            threads.add(future);
+        }
+        ///
 
         // Main layout
         BorderPane root = new BorderPane();
-        root.setTop(top);
+        root.setTop(time);
         root.setCenter(body);
         root.setStyle("-fx-background-color: black;");
 
@@ -62,27 +74,13 @@ public class BotMatchApplication extends Application {
         stage.show();
 
         button1.setOnAction(event ->
-                setText("top", "Button 1 clicked!"));
+                setText("time", texts.get("time").getText() + "-1"));
 
         button2.setOnAction(event ->
-                setText("messages", "Messages: 500"));
+                setText("time", texts.get("time").getText() + "+1"));
     }
 
     public static void main(String[] args) {
-
-        List<Bot> bots = initializeBots();
-
-        ///
-        ExecutorService executor = Executors.newFixedThreadPool(bots.size());
-
-        List<Future<?>> threads = new ArrayList<>();
-
-        for (Bot bot : bots) {
-            Future<?> future = executor.submit(() -> BotCycle.cycle(bot));
-
-            threads.add(future);
-        }
-        ///
 
         launch(args);
 
@@ -147,37 +145,9 @@ public class BotMatchApplication extends Application {
         }*/
     }
 
-    public void addText(String name, String text) {
-
-        Label label = new Label(text);
-
-        label.setStyle("""
-            -fx-font-size: 18px;
-            -fx-text-fill: white;
-            """);
-
-        texts.put(name, label);
-        body.getChildren().add(label);
-    }
-
-    public void setText(String name, String text) {
-
-        Label label = texts.get(name);
-
-        if (label != null) {
-            label.setText(text);
-        } else {
-            System.out.println("Label not found: " + name);
-        }
-    }
-
-    public void removeText(String name) {
-
-        Label label = texts.remove(name);
-
-        if (label != null) {
-            body.getChildren().remove(label);
-        }
+    @Override
+    public void stop() throws Exception {
+        executor.shutdown();
     }
 
     public static List<Bot> initializeBots() {
@@ -213,5 +183,12 @@ public class BotMatchApplication extends Application {
         He also enjoys fixing old motorcycles.""");
 
         return List.of(jake, lisa, natan, roze, denis);
+    }
+
+    public void addInitialBotsToLabels(List<Bot> bots) {
+        for (Bot bot : bots) {
+            addText(bot.getGeneratedHashForNameLabel(), bot.getName());
+            addText(bot.getGeneratedHashForTextLabel(), "initial command of " + bot.getName());
+        }
     }
 }

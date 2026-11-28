@@ -120,6 +120,13 @@ public class Bot {
         return candidateIndex;
     }
 
+    public String getGeneratedHashForNameLabel() {
+        return this.getName() + "_name";
+    }
+    public String getGeneratedHashForTextLabel() {
+        return this.getName() + "_text";
+    }
+
     public List<String> generateResponseToTheText(String requestText) {
         OpenAIClient client = OpenAIOkHttpClient.builder().apiKey(ApiKey.getApiKey()).build();
 
