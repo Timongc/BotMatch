@@ -1,9 +1,7 @@
 package workers;
 
 import entity.Bot;
-
-import java.time.LocalTime;
-import java.time.format.DateTimeFormatter;
+import javafx.application.Platform;
 
 import static workers.LabelTextModification.setText;
 import static workers.LabelTextModification.texts;
@@ -15,7 +13,8 @@ public class BotCycle {
             while (!Thread.currentThread().isInterrupted()) {
                 System.out.println(bot.toString() + " :--: Bot cycle in THREAD test");
 
-                setText(bot.getGeneratedHashForTextLabel(), bot.getName() + "'s " + LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss")));
+                Platform.runLater(() -> setText(bot.getGeneratedHashForTextLabel(),
+                        texts.get(bot.getGeneratedHashForTextLabel()).getText()+"+1"));
 
                 Thread.sleep(1000);
             }
