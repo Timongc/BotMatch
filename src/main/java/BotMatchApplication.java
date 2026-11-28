@@ -1,5 +1,6 @@
 import entity.Bot;
 import javafx.application.Application;
+import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
@@ -11,12 +12,11 @@ import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import workers.BotCycle;
 
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
+import java.util.concurrent.*;
 
 import static workers.LabelTextModification.*;
 
@@ -24,18 +24,39 @@ public class BotMatchApplication extends Application {
 
     private ExecutorService executor;
 
+    private static String time;
+    public static List<Integer> getTime() {
+        LocalTime parsedTime = LocalTime.parse(time);
+
+        return List.of(
+                parsedTime.getHour(),
+                parsedTime.getMinute()
+        );
+    }
+    public static String getTimeString(List<Integer> time) {
+        return String.format("%02d:%02d", time.get(0), time.get(1));
+    }
+    private List<Integer> addMinutesToTime(int minutesToAdd, List<Integer> timeToAdd) {
+        int hours = timeToAdd.get(0);
+        int minutes = timeToAdd.get(1);
+
+        return List.of(
+                hours + ((minutes + minutesToAdd) / 60),
+                ((minutes + minutesToAdd) % 60));
+    }
+
     @Override
     public void start(Stage stage) {
 
         // Top structure
         Button button1 = new Button("-1m");
-        Label shortText = new Label("06:00");
+        Label shortText = new Label(time);
         Button button2 = new Button("+1m");
 
         shortText.setStyle("-fx-text-fill: white;");
 
-        HBox time = new HBox(15, button1, shortText, button2);
-        time.setAlignment(Pos.CENTER);
+        HBox top = new HBox(15, button1, shortText, button2);
+        top.setAlignment(Pos.CENTER);
 
         // Main body
         body = new VBox(15);
@@ -45,25 +66,11 @@ public class BotMatchApplication extends Application {
         // Register labels
         texts.put("time", shortText);
 
-        List<Bot> bots = initializeBots();
-
-        addInitialBotsToLabels(bots);
-
-        ///
-        executor = Executors.newFixedThreadPool(bots.size());
-
-        List<Future<?>> threads = new ArrayList<>();
-
-        for (Bot bot : bots) {
-            Future<?> future = executor.submit(() -> BotCycle.cycle(bot));
-
-            threads.add(future);
-        }
-        ///
+        startThreads();
 
         // Main layout
         BorderPane root = new BorderPane();
-        root.setTop(time);
+        root.setTop(top);
         root.setCenter(body);
         root.setStyle("-fx-background-color: black;");
 
@@ -79,8 +86,14 @@ public class BotMatchApplication extends Application {
         button2.setOnAction(event ->
                 setText("time", texts.get("time").getText() + "+1"));
     }
+    @Override
+    public void stop() throws Exception {
+        executor.shutdown();
+    }
 
     public static void main(String[] args) {
+
+        time = "06:00";
 
         launch(args);
 
@@ -145,12 +158,47 @@ public class BotMatchApplication extends Application {
         }*/
     }
 
-    @Override
-    public void stop() throws Exception {
-        executor.shutdown();
+    private void startThreads() {
+        List<Bot> initialBots = initializeBots();
+
+        addInitialBotsToLabels(initialBots);
+
+        ///
+        executor = new ThreadPoolExecutor(0,
+                Integer.MAX_VALUE,
+                0L,
+                TimeUnit.MILLISECONDS,
+                new SynchronousQueue<>());
+
+        List<Future<?>> threads = new ArrayList<>();
+
+        Future<?> timerThread = executor.submit(() -> {
+            try {
+                while (!Thread.currentThread().isInterrupted()) {
+                    Thread.sleep(1000);
+
+                    Platform.runLater(() -> {
+                        time = getTimeString(addMinutesToTime(5, getTime()));
+
+                        setText("time", getTimeString(getTime()));
+                    });
+                }
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                System.out.println("Thread " + Thread.currentThread().getName() + " for timer stopped");
+            }
+
+        });
+
+        for (Bot bot : initialBots) {
+            Future<?> future = executor.submit(() -> BotCycle.cycle(bot));
+
+            threads.add(future);
+        }
+        ///
     }
 
-    public static List<Bot> initializeBots() {
+    private static List<Bot> initializeBots() {
         Bot jake = new Bot("Jake", List.of(4, 4, 2, 1), """
         Jake is 21 years old and male.
         He doesn't really have any profession, he just hangs out with friends.
@@ -185,7 +233,7 @@ public class BotMatchApplication extends Application {
         return List.of(jake, lisa, natan, roze, denis);
     }
 
-    public void addInitialBotsToLabels(List<Bot> bots) {
+    private void addInitialBotsToLabels(List<Bot> bots) {
         for (Bot bot : bots) {
             addText(bot.getGeneratedHashForNameLabel(), bot.getName());
             addText(bot.getGeneratedHashForTextLabel(), "initial command of " + bot.getName());
