@@ -1,6 +1,5 @@
 import entity.Bot;
 import javafx.application.Application;
-import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
@@ -11,10 +10,9 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import workers.BotCycle;
+import workers.TimerThread;
 
-import java.time.LocalTime;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.concurrent.*;
 
@@ -23,34 +21,15 @@ import static workers.LabelTextModification.*;
 public class BotMatchApplication extends Application {
 
     private ExecutorService executor;
+    private ScheduledExecutorService timeExecutor;
 
-    private static String time;
-    public static List<Integer> getTime() {
-        LocalTime parsedTime = LocalTime.parse(time);
-
-        return List.of(
-                parsedTime.getHour(),
-                parsedTime.getMinute()
-        );
-    }
-    public static String getTimeString(List<Integer> time) {
-        return String.format("%02d:%02d", time.get(0), time.get(1));
-    }
-    private List<Integer> addMinutesToTime(int minutesToAdd, List<Integer> timeToAdd) {
-        int hours = timeToAdd.get(0);
-        int minutes = timeToAdd.get(1);
-
-        return List.of(
-                hours + ((minutes + minutesToAdd) / 60),
-                ((minutes + minutesToAdd) % 60));
-    }
 
     @Override
     public void start(Stage stage) {
 
         // Top structure
         Button button1 = new Button("-1m");
-        Label shortText = new Label(time);
+        Label shortText = new Label(TimerThread.getTime());
         Button button2 = new Button("+1m");
 
         shortText.setStyle("-fx-text-fill: white;");
@@ -87,13 +66,14 @@ public class BotMatchApplication extends Application {
                 setText("time", texts.get("time").getText() + "+1"));
     }
     @Override
-    public void stop() throws Exception {
+    public void stop() {
         executor.shutdown();
+        timeExecutor.shutdown();
     }
 
     public static void main(String[] args) {
 
-        time = "06:00";
+        TimerThread.setTime("06:50");
 
         launch(args);
 
@@ -163,32 +143,24 @@ public class BotMatchApplication extends Application {
 
         addInitialBotsToLabels(initialBots);
 
+        List<Future<?>> threads = new ArrayList<>();
+
+        timeExecutor = Executors.newScheduledThreadPool(1);
+
+        Future<?> timerThread = timeExecutor.scheduleAtFixedRate(
+                TimerThread::startTimeThread,
+                1,
+                1,
+                TimeUnit.SECONDS);
+
+        threads.add(timerThread);
+
         ///
         executor = new ThreadPoolExecutor(0,
                 Integer.MAX_VALUE,
                 0L,
                 TimeUnit.MILLISECONDS,
                 new SynchronousQueue<>());
-
-        List<Future<?>> threads = new ArrayList<>();
-
-        Future<?> timerThread = executor.submit(() -> {
-            try {
-                while (!Thread.currentThread().isInterrupted()) {
-                    Thread.sleep(1000);
-
-                    Platform.runLater(() -> {
-                        time = getTimeString(addMinutesToTime(5, getTime()));
-
-                        setText("time", getTimeString(getTime()));
-                    });
-                }
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                System.out.println("Thread " + Thread.currentThread().getName() + " for timer stopped");
-            }
-
-        });
 
         for (Bot bot : initialBots) {
             Future<?> future = executor.submit(() -> BotCycle.cycle(bot));
