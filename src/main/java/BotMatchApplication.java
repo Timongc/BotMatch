@@ -1,3 +1,4 @@
+import config.OneTick;
 import entity.Bot;
 import javafx.application.Application;
 import javafx.geometry.Insets;
@@ -149,9 +150,9 @@ public class BotMatchApplication extends Application {
 
         Future<?> timerThread = timeExecutor.scheduleAtFixedRate(
                 TimerThread::startTimeThread,
-                1,
-                1,
-                TimeUnit.SECONDS);
+                OneTick.TICK_MILLISECONDS,
+                OneTick.TICK_MILLISECONDS,
+                TimeUnit.MILLISECONDS);
 
         threads.add(timerThread);
 

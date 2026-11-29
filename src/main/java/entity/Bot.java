@@ -1,5 +1,6 @@
 package entity;
 
+import java.util.HashMap;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Random;
@@ -10,6 +11,7 @@ import com.openai.models.responses.Response;
 import com.openai.models.responses.ResponseCreateParams;
 import com.openai.models.responses.ResponseOutputText;
 import config.ApiKey;
+import config.Timetable;
 import org.apache.commons.lang3.StringUtils;
 import workers.BotCycle;
 
@@ -27,9 +29,19 @@ public class Bot {
 
     private String summaryPersonality;
 
+    public final HashMap<List<String>, String> timetable;
+
     public Bot(String name, List<Integer> beauty, String summaryPersonality) {
         this.name = name;
         this.beauty = beauty;
+        this.timetable = Timetable.defaultTimetable();
+        this.receivedRequests = new LinkedList<>();
+        this.summaryPersonality = summaryPersonality;
+    }
+    public Bot(String name, List<Integer> beauty, String summaryPersonality, HashMap<List<String>, String> timetable) {
+        this.name = name;
+        this.beauty = beauty;
+        this.timetable = timetable;
         this.receivedRequests = new LinkedList<>();
         this.summaryPersonality = summaryPersonality;
     }

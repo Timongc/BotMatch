@@ -1,22 +1,39 @@
 package workers;
 
+import config.OneTick;
 import entity.Bot;
 import javafx.application.Platform;
 
+import java.util.List;
+
 import static workers.LabelTextModification.setText;
-import static workers.LabelTextModification.texts;
 
 public class BotCycle {
 
     public static void cycle(Bot bot) {
         try {
             while (!Thread.currentThread().isInterrupted()) {
-                System.out.println(bot.toString() + " :--: Bot cycle in THREAD test");
+                Thread.sleep(OneTick.TICK_MILLISECONDS);
 
-                Platform.runLater(() -> setText(bot.getGeneratedHashForTextLabel(),
-                        texts.get(bot.getGeneratedHashForTextLabel()).getText()+"+1"));
+                //System.out.println(bot.toString() + " :--: Bot cycle in THREAD test");
 
-                Thread.sleep(1000);
+                String currentTime = TimerThread.getTime();
+                List<String> actionInterval = TimerThread.findTimeInIntervals(currentTime, bot.timetable.keySet());
+
+                if (actionInterval.isEmpty()) {
+                    System.out.println(bot.toString() + "nothing in diary");
+                    Platform.runLater(() -> {
+                        setText(bot.getGeneratedHashForTextLabel(), "nothing in diary");
+                    });
+
+                    continue;
+                }
+
+                Platform.runLater(() -> {
+                    System.out.println(bot.toString() + bot.timetable.get(actionInterval));
+                    setText(bot.getGeneratedHashForTextLabel(), bot.timetable.get(actionInterval));
+                });
+
             }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
