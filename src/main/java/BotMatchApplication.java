@@ -1,4 +1,5 @@
 import config.OneTick;
+import static config.Timetable.*;
 import entity.Bot;
 import javafx.application.Application;
 import javafx.geometry.Insets;
@@ -76,7 +77,7 @@ public class BotMatchApplication extends Application {
 
     public static void main(String[] args) {
 
-        TimerThread.setTime("19:00");
+        TimerThread.setTime("11:00");
 
         launch(args);
     }
@@ -121,31 +122,36 @@ public class BotMatchApplication extends Application {
                 He doesn't really have any profession, he just hangs out with friends.
                 He likes active sports, mostly ping-pong.
                 He doesn't have much money, generally earning it from part-time jobs.
-                Currently, he works as a pizza delivery guy.""");
+                Currently, he works as a pizza delivery guy.""",
+                defaultTimetable());
 
         Bot lisa = new Bot("Lisa", List.of(2, 2, 3, 4), """
                 Lisa is 24 years old and female.
                 She is a graphic designer, mostly enjoying drawing and photography.
                 She has an average income, working remotely for a small design studio and occasionally taking freelance projects.
-                She also has a small collection of vintage cameras.""");
+                She also has a small collection of vintage cameras.""",
+                thirtyMinutesFromTwelve());
 
         Bot natan = new Bot("Natan", List.of(1, 1, 2, 1), """
                 Natan is 19 years old and male.
                 He is a student, mostly enjoying gaming and basketball.
                 He doesn't have a stable income, occasionally earning money by helping his parents and doing small online jobs.
-                He loves competitive games.""");
+                He loves competitive games.""",
+                sixtyMinutesFromFifteen());
 
         Bot roze = new Bot("Roze", List.of(3, 2, 3, 4), """
                 Roze is 27 years old and female.
                 She is a bartender, mostly enjoying traveling and socializing.
                 She has a modest but stable income, mostly spending it on experiences and going out.
-                She also has a pet cat named Milo.""");
+                She also has a pet cat named Milo.""",
+                thirtyMinutesFromSixteen());
 
         Bot denis = new Bot("Denis", List.of(2, 2, 3, 1), """
                 Denis is 30 years old and male.
                 He is a mechanic, mostly enjoying cars and fishing.
                 He earns decent money working at a local garage, but he doesn't save much.
-                He also enjoys fixing old motorcycles.""");
+                He also enjoys fixing old motorcycles.""",
+                ninetyMinutesFromSeventeen());
 
         return List.of(jake, lisa, natan, roze, denis);
     }

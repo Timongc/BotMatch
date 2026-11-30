@@ -21,4 +21,28 @@ public class Timetable {
                 List.of("20:00", "21:00"), "checking dating program"
         ));
     }
+
+    public static HashMap<List<String>, String> thirtyMinutesFromTwelve() {
+        return new HashMap<>(Map.of(
+                List.of("12:00", "12:30"), "checking dating program"
+        ));
+    }
+
+    public static HashMap<List<String>, String> sixtyMinutesFromFifteen() {
+        return new HashMap<>(Map.of(
+                List.of("15:00", "16:00"), "checking dating program"
+        ));
+    }
+
+    public static HashMap<List<String>, String> thirtyMinutesFromSixteen() {
+        return new HashMap<>(Map.of(
+                List.of("16:00", "16:30"), "checking dating program"
+        ));
+    }
+
+    public static HashMap<List<String>, String> ninetyMinutesFromSeventeen() {
+        return new HashMap<>(Map.of(
+                List.of("17:00", "18:30"), "checking dating program"
+        ));
+    }
 }
