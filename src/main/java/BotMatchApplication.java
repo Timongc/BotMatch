@@ -11,6 +11,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import workers.BotCycle;
+import workers.DatingProgram;
 import workers.TimerThread;
 
 import java.util.ArrayList;
@@ -66,6 +67,7 @@ public class BotMatchApplication extends Application {
         button2.setOnAction(event ->
                 setText("time", texts.get("time").getText() + "+1"));
     }
+
     @Override
     public void stop() {
         executor.shutdown();
@@ -74,75 +76,17 @@ public class BotMatchApplication extends Application {
 
     public static void main(String[] args) {
 
-        TimerThread.setTime("06:50");
+        TimerThread.setTime("19:00");
 
         launch(args);
-
-/*        int a=4;
-        Bot botCandidate;
-        while (a>0) {
-            a--;
-            for (Bot bot : bots) {
-                int candidateIndex = bot.findCandidate(bots);
-                botCandidate = bots.get(candidateIndex);
-
-                System.out.printf("%s is analyzing %s %n",
-                        bot.toString(),
-                        botCandidate.toString());
-
-                if (bot.analyzeBeautyWhetherSendRequest(botCandidate)) {
-                    bots.get(candidateIndex).addRequest(
-                            bot.sendRequest(botCandidate));
-                    System.out.printf("%s sent match-request to %s %n",
-                            bot.toString(),
-                            botCandidate.toString());
-                    String pickupLine = bot.generateResponseToTheText(String.format("""
-                            You are on a dating program and you found someone you would like to talk with - write first message.
-                            Your personality: %s
-                            Person's personality: %s
-                            
-                                        Rules:
-                                        - Speak naturally, like a human.
-                                        - Use simple everyday language.
-                                        - Keep responses relatively short.
-                            """, bot.getSummaryPersonality(), botCandidate.getSummaryPersonality())).getFirst();
-                    System.out.printf("%s texted %s with message: %s %n",
-                            bot.toString(),
-                            botCandidate.toString(),
-                            pickupLine);
-                }
-                else {
-                    System.out.printf("%s don't like sending match-request to %s %n",
-                            bot.toString(),
-                            botCandidate.toString());
-                }
-
-                if (!bot.getReceivedRequestsWithSentStatus().isEmpty()) {
-                    for (MatchRequest request : bot.getReceivedRequestsWithSentStatus()) {
-                        if (bot.acceptedBeautyOfCandidate(request.sender)) {
-                            request.requestStatus = MatchRequestStatus.ACCEPTED;
-                            System.out.printf("%s accepted match-request from %s %n",
-                                    request.recipient.toString(),
-                                    request.sender.toString());
-                        }
-                        else {
-                            request.requestStatus = MatchRequestStatus.REJECTED;
-                            System.out.printf("%s rejected match-request from %s %n",
-                                    request.recipient.toString(),
-                                    request.sender.toString());
-                        }
-                    }
-                }
-                System.out.println();
-            }
-            System.out.println("--------------------------------------\n");
-        }*/
     }
 
     private void startThreads() {
         List<Bot> initialBots = initializeBots();
 
         addInitialBotsToLabels(initialBots);
+
+        DatingProgram.bots = initialBots;
 
         List<Future<?>> threads = new ArrayList<>();
 
@@ -173,35 +117,35 @@ public class BotMatchApplication extends Application {
 
     private static List<Bot> initializeBots() {
         Bot jake = new Bot("Jake", List.of(4, 4, 2, 1), """
-        Jake is 21 years old and male.
-        He doesn't really have any profession, he just hangs out with friends.
-        He likes active sports, mostly ping-pong.
-        He doesn't have much money, generally earning it from part-time jobs.
-        Currently, he works as a pizza delivery guy.""");
+                Jake is 21 years old and male.
+                He doesn't really have any profession, he just hangs out with friends.
+                He likes active sports, mostly ping-pong.
+                He doesn't have much money, generally earning it from part-time jobs.
+                Currently, he works as a pizza delivery guy.""");
 
         Bot lisa = new Bot("Lisa", List.of(2, 2, 3, 4), """
-        Lisa is 24 years old and female.
-        She is a graphic designer, mostly enjoying drawing and photography.
-        She has an average income, working remotely for a small design studio and occasionally taking freelance projects.
-        She also has a small collection of vintage cameras.""");
+                Lisa is 24 years old and female.
+                She is a graphic designer, mostly enjoying drawing and photography.
+                She has an average income, working remotely for a small design studio and occasionally taking freelance projects.
+                She also has a small collection of vintage cameras.""");
 
         Bot natan = new Bot("Natan", List.of(1, 1, 2, 1), """
-        Natan is 19 years old and male.
-        He is a student, mostly enjoying gaming and basketball.
-        He doesn't have a stable income, occasionally earning money by helping his parents and doing small online jobs.
-        He loves competitive games.""");
+                Natan is 19 years old and male.
+                He is a student, mostly enjoying gaming and basketball.
+                He doesn't have a stable income, occasionally earning money by helping his parents and doing small online jobs.
+                He loves competitive games.""");
 
         Bot roze = new Bot("Roze", List.of(3, 2, 3, 4), """
-        Roze is 27 years old and female.
-        She is a bartender, mostly enjoying traveling and socializing.
-        She has a modest but stable income, mostly spending it on experiences and going out.
-        She also has a pet cat named Milo.""");
+                Roze is 27 years old and female.
+                She is a bartender, mostly enjoying traveling and socializing.
+                She has a modest but stable income, mostly spending it on experiences and going out.
+                She also has a pet cat named Milo.""");
 
         Bot denis = new Bot("Denis", List.of(2, 2, 3, 1), """
-        Denis is 30 years old and male.
-        He is a mechanic, mostly enjoying cars and fishing.
-        He earns decent money working at a local garage, but he doesn't save much.
-        He also enjoys fixing old motorcycles.""");
+                Denis is 30 years old and male.
+                He is a mechanic, mostly enjoying cars and fishing.
+                He earns decent money working at a local garage, but he doesn't save much.
+                He also enjoys fixing old motorcycles.""");
 
         return List.of(jake, lisa, natan, roze, denis);
     }

@@ -31,12 +31,9 @@ public class BotCycle {
                     continue;
                 }
 
-                Runnable taskToExecute = taskFromString(bot.timetable.get(actionInterval));
+                Runnable taskToExecute = taskFromString(bot, bot.timetable.get(actionInterval));
 
-                Platform.runLater(() -> {
-                    System.out.println(bot.toString() + bot.timetable.get(actionInterval));
-                    setText(bot.getGeneratedHashForTextLabel(), bot.timetable.get(actionInterval));
-                });
+                Platform.runLater(taskToExecute);
 
             }
         } catch (InterruptedException e) {
@@ -46,14 +43,10 @@ public class BotCycle {
     }
 
     private static Runnable taskFromString(Bot bot, String commandName) {
-        switch (commandName) {
-            case "checking dating program" -> {
-                return BotCycle::checkingDatingProgramCommand(bot);
-            }
-            default -> {
-                return () -> System.out.println("Unknown command");
-            }
+        if (commandName.equals("checking dating program")) {
+            return () -> checkingDatingProgramCommand(bot);
         }
+        return () -> System.out.println("Unknown command");
     }
 
     private static void checkingDatingProgramCommand(Bot bot) {
@@ -62,51 +55,74 @@ public class BotCycle {
         int candidateIndex = bot.findCandidate(bots);
         botCandidate = bots.get(candidateIndex);
 
-        System.out.printf("%s is analyzing %s %n",
-                bot.toString(),
-                botCandidate.toString());
+        try {
+            Thread.sleep(OneTick.TICK_MILLISECONDS);
 
-        if (bot.analyzeBeautyWhetherSendRequest(botCandidate)) {
-            bots.get(candidateIndex).addRequest(
-                    bot.sendRequest(botCandidate));
-            System.out.printf("%s sent match-request to %s %n",
+            setText(bot.getGeneratedHashForTextLabel(), String.format("%s is analyzing %s %n",
                     bot.toString(),
-                    botCandidate.toString());
-            String pickupLine = bot.generateResponseToTheText(String.format("""
-                    You are on a dating program and you found someone you would like to talk with - write first message.
-                    Your personality: %s
-                    Person's personality: %s
-                    
-                                Rules:
-                                - Speak naturally, like a human.
-                                - Use simple everyday language.
-                                - Keep responses relatively short.
-                    """, bot.getSummaryPersonality(), botCandidate.getSummaryPersonality())).getFirst();
-            System.out.printf("%s texted %s with message: %s %n",
-                    bot.toString(),
-                    botCandidate.toString(),
-                    pickupLine);
-        } else {
-            System.out.printf("%s don't like sending match-request to %s %n",
-                    bot.toString(),
-                    botCandidate.toString());
+                    botCandidate.toString()));
+
+            Thread.sleep(OneTick.TICK_MILLISECONDS);
+
+            if (bot.analyzeBeautyWhetherSendRequest(botCandidate)) {
+                bots.get(candidateIndex).addRequest(
+                        bot.sendRequest(botCandidate));
+                setText(bot.getGeneratedHashForTextLabel(), String.format("%s sent match-request to %s %n",
+                        bot.toString(),
+                        botCandidate.toString()));
+
+                Thread.sleep(OneTick.TICK_MILLISECONDS);
+
+                String pickupLine = bot.generateResponseToTheText(String.format("""
+                        You are on a dating program and you found someone you would like to talk with - write first message.
+                        Your personality: %s
+                        Person's personality: %s
+                        
+                                    Rules:
+                                    - Speak naturally, like a human.
+                                    - Use simple everyday language.
+                                    - Keep responses relatively short.
+                        """, bot.getSummaryPersonality(), botCandidate.getSummaryPersonality())).getFirst();
+                setText(bot.getGeneratedHashForTextLabel(), String.format("%s texted %s with message: %s %n",
+                        bot.toString(),
+                        botCandidate.toString(),
+                        pickupLine));
+            } else {
+                setText(bot.getGeneratedHashForTextLabel(), String.format("%s don't like sending match-request to %s %n",
+                        bot.toString(),
+                        botCandidate.toString()));
+            }
+        } catch (InterruptedException e) {
+            System.out.println("Something interrupted sending/analyzing_send requests");
+            setText(bot.getGeneratedHashForTextLabel(), "was interrupted sending/analyzing_send requests");
         }
 
         if (!bot.getReceivedRequestsWithSentStatus().isEmpty()) {
+
             for (MatchRequest request : bot.getReceivedRequestsWithSentStatus()) {
-                if (bot.acceptedBeautyOfCandidate(request.sender)) {
-                    request.requestStatus = MatchRequestStatus.ACCEPTED;
-                    System.out.printf("%s accepted match-request from %s %n",
-                            request.recipient.toString(),
-                            request.sender.toString());
-                } else {
-                    request.requestStatus = MatchRequestStatus.REJECTED;
-                    System.out.printf("%s rejected match-request from %s %n",
-                            request.recipient.toString(),
-                            request.sender.toString());
+
+                try {
+                    if (bot.acceptedBeautyOfCandidate(request.sender)) {
+                        request.requestStatus = MatchRequestStatus.ACCEPTED;
+                        setText(bot.getGeneratedHashForTextLabel(), String.format("%s accepted match-request from %s %n",
+                                request.recipient.toString(),
+                                request.sender.toString()));
+
+                        Thread.sleep(OneTick.TICK_MILLISECONDS);
+                    }
+                    else {
+                        request.requestStatus = MatchRequestStatus.REJECTED;
+                        setText(bot.getGeneratedHashForTextLabel(), String.format("%s rejected match-request from %s %n",
+                                request.recipient.toString(),
+                                request.sender.toString()));
+
+                        Thread.sleep(OneTick.TICK_MILLISECONDS);
+                    }
+                } catch (InterruptedException e) {
+                    System.out.println("Something interrupted checking new requests");
+                    setText(bot.getGeneratedHashForTextLabel(), "was interrupted checking requests");
                 }
             }
         }
-        System.out.println();
     }
 }
