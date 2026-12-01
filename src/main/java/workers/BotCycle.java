@@ -33,7 +33,7 @@ public class BotCycle {
 
                 Runnable taskToExecute = taskFromString(bot, bot.timetable.get(actionInterval));
 
-                Platform.runLater(taskToExecute);
+                taskToExecute.run();
 
             }
         } catch (InterruptedException e) {
@@ -58,20 +58,24 @@ public class BotCycle {
         try {
             Thread.sleep(OneTick.TICK_MILLISECONDS);
 
-            setText(bot.getGeneratedHashForTextLabel(), String.format("%s is analyzing %s %n",
+            Platform.runLater(() -> setText(bot.getGeneratedHashForTextLabel(), String.format("%s is analyzing %s %n",
                     bot.toString(),
-                    botCandidate.toString()));
+                    botCandidate.toString())));
 
             Thread.sleep(OneTick.TICK_MILLISECONDS);
 
             if (bot.analyzeBeautyWhetherSendRequest(botCandidate)) {
                 bots.get(candidateIndex).addRequest(
                         bot.sendRequest(botCandidate));
-                setText(bot.getGeneratedHashForTextLabel(), String.format("%s sent match-request to %s %n",
+                Platform.runLater(() -> setText(bot.getGeneratedHashForTextLabel(), String.format("%s sent match-request to %s %n",
                         bot.toString(),
-                        botCandidate.toString()));
+                        botCandidate.toString())));
 
                 Thread.sleep(OneTick.TICK_MILLISECONDS);
+
+                Platform.runLater(() ->
+                        setText(bot.getGeneratedHashForTextLabel(),
+                                "waiting for ai api response"));
 
                 String pickupLine = bot.generateResponseToTheText(String.format("""
                         You are on a dating program and you found someone you would like to talk with - write first message.
@@ -81,20 +85,22 @@ public class BotCycle {
                                     Rules:
                                     - Speak naturally, like a human.
                                     - Use simple everyday language.
-                                    - Keep responses relatively short.
+                                    - Keep responses short, maximum 25 words, best results are 9-15.
                         """, bot.getSummaryPersonality(), botCandidate.getSummaryPersonality())).getFirst();
-                setText(bot.getGeneratedHashForTextLabel(), String.format("%s texted %s with message: %s %n",
+                Platform.runLater(() -> setText(bot.getGeneratedHashForTextLabel(), String.format("%s texted %s with message: %s %n",
                         bot.toString(),
                         botCandidate.toString(),
-                        pickupLine));
+                        pickupLine)));
             } else {
-                setText(bot.getGeneratedHashForTextLabel(), String.format("%s don't like sending match-request to %s %n",
+                Platform.runLater(() -> setText(bot.getGeneratedHashForTextLabel(), String.format("%s don't like sending match-request to %s %n",
                         bot.toString(),
-                        botCandidate.toString()));
+                        botCandidate.toString())));
             }
         } catch (InterruptedException e) {
             System.out.println("Something interrupted sending/analyzing_send requests");
-            setText(bot.getGeneratedHashForTextLabel(), "was interrupted sending/analyzing_send requests");
+            Platform.runLater(() ->
+                    setText(bot.getGeneratedHashForTextLabel(),
+                            "was interrupted sending/analyzing_send requests"));
         }
 
         if (!bot.getReceivedRequestsWithSentStatus().isEmpty()) {
@@ -104,23 +110,27 @@ public class BotCycle {
                 try {
                     if (bot.acceptedBeautyOfCandidate(request.sender)) {
                         request.requestStatus = MatchRequestStatus.ACCEPTED;
-                        setText(bot.getGeneratedHashForTextLabel(), String.format("%s accepted match-request from %s %n",
+                        Platform.runLater(() -> setText(bot.getGeneratedHashForTextLabel(),
+                                String.format("%s accepted match-request from %s %n",
                                 request.recipient.toString(),
-                                request.sender.toString()));
+                                request.sender.toString())));
 
                         Thread.sleep(OneTick.TICK_MILLISECONDS);
                     }
                     else {
                         request.requestStatus = MatchRequestStatus.REJECTED;
-                        setText(bot.getGeneratedHashForTextLabel(), String.format("%s rejected match-request from %s %n",
+                        Platform.runLater(() -> setText(bot.getGeneratedHashForTextLabel(),
+                                String.format("%s rejected match-request from %s %n",
                                 request.recipient.toString(),
-                                request.sender.toString()));
+                                request.sender.toString())));
 
                         Thread.sleep(OneTick.TICK_MILLISECONDS);
                     }
                 } catch (InterruptedException e) {
                     System.out.println("Something interrupted checking new requests");
-                    setText(bot.getGeneratedHashForTextLabel(), "was interrupted checking requests");
+                    Platform.runLater(() ->
+                            setText(bot.getGeneratedHashForTextLabel(),
+                                    "was interrupted checking requests"));
                 }
             }
         }
