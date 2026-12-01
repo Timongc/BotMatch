@@ -6,17 +6,48 @@ import javafx.application.Platform;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static workers.LabelTextModification.setText;
 
 public class TimerThread {
     private static String time;
+    private static final AtomicBoolean isTimeActivated = new AtomicBoolean(true);
+    private static final Object lock = new Object();
 
     public static void startTimeThread() {
-        Platform.runLater(() -> {
-            setTime(getStringTime(addMinutesToTime(OneTick.TICK_APP_MINUTES, getIntegerTime(getTime()))));
-            setText("time", getStringTime(getIntegerTime(getTime())));
-        });
+        synchronized (lock) {
+            try {
+                while (!isTimeActivated.get()) {
+                    lock.wait();
+                }
+            } catch (InterruptedException e) {
+                System.out.println("Timer thread, something interrupted lock");
+            }
+        }
+
+        if (isTimeActivated.get()) {
+            Platform.runLater(() -> {
+                setTime(getStringTime(addMinutesToTime(OneTick.TICK_APP_MINUTES, getIntegerTime(getTime()))));
+                setText("time", getStringTime(getIntegerTime(getTime())));
+            });
+        }
+        else {
+            System.out.println("Time is frozen now, isTimeActivated is " + isTimeActivated.get());
+        }
+    }
+
+    public static void reactivateTimer() {
+        synchronized (lock) {
+            isTimeActivated.set(true);
+            lock.notifyAll();
+        }
+    }
+
+    public static void stopTimer() {
+        synchronized (lock) {
+            isTimeActivated.set(false);
+        }
     }
 
     public static void setTime(String toTime) {

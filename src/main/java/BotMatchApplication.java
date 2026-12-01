@@ -18,6 +18,7 @@ import workers.TimerThread;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static workers.LabelTextModification.*;
 
@@ -93,7 +94,7 @@ public class BotMatchApplication extends Application {
 
         timeExecutor = Executors.newScheduledThreadPool(1);
 
-        Future<?> timerThread = timeExecutor.scheduleAtFixedRate(
+        Future<?> timerThread = timeExecutor.scheduleWithFixedDelay(
                 TimerThread::startTimeThread,
                 OneTick.TICK_MILLISECONDS,
                 OneTick.TICK_MILLISECONDS,

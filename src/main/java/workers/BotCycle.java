@@ -56,6 +56,8 @@ public class BotCycle {
         botCandidate = bots.get(candidateIndex);
 
         try {
+            TimerThread.stopTimer();
+
             Thread.sleep(OneTick.TICK_MILLISECONDS);
 
             Platform.runLater(() -> setText(bot.getGeneratedHashForTextLabel(), String.format("%s is analyzing %s %n",
@@ -96,14 +98,21 @@ public class BotCycle {
                         bot.toString(),
                         botCandidate.toString())));
             }
+
+            Thread.sleep(5000);
+
         } catch (InterruptedException e) {
             System.out.println("Something interrupted sending/analyzing_send requests");
             Platform.runLater(() ->
                     setText(bot.getGeneratedHashForTextLabel(),
                             "was interrupted sending/analyzing_send requests"));
+        } finally {
+            TimerThread.reactivateTimer();
         }
 
         if (!bot.getReceivedRequestsWithSentStatus().isEmpty()) {
+
+            TimerThread.stopTimer();
 
             for (MatchRequest request : bot.getReceivedRequestsWithSentStatus()) {
 
@@ -133,6 +142,9 @@ public class BotCycle {
                                     "was interrupted checking requests"));
                 }
             }
+
+            TimerThread.reactivateTimer();
+
         }
     }
 }

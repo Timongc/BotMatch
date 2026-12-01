@@ -143,7 +143,7 @@ public class Bot {
         OpenAIClient client = OpenAIOkHttpClient.builder().apiKey(ApiKey.getApiKey()).build();
 
         ResponseCreateParams params =
-                ResponseCreateParams.builder().input(requestText).model("gpt-6.2-astra").build();
+                ResponseCreateParams.builder().input(requestText).model("gpt-4.1-mini").build(); //gpt-6.2-astra
 
         Response response = client.responses().create(params);
         return response.output().stream()
