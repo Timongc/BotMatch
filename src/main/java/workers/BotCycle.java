@@ -25,7 +25,7 @@ public class BotCycle {
                 if (actionInterval.isEmpty()) {
                     System.out.println(bot.toString() + "nothing in diary");
                     Platform.runLater(() -> {
-                        setText(bot.getGeneratedHashForTextLabel(), "nothing in diary");
+                        setText(bot.getGeneratedHashForTextLabel(), "PRESENT TEXT: " + "nothing in diary");
                     });
 
                     continue;
@@ -60,7 +60,7 @@ public class BotCycle {
 
             Thread.sleep(OneTick.TICK_MILLISECONDS);
 
-            Platform.runLater(() -> setText(bot.getGeneratedHashForTextLabel(), String.format("%s is analyzing %s %n",
+            Platform.runLater(() -> setText(bot.getGeneratedHashForTextLabel(), "PRESENT TEXT: " + String.format("%s is analyzing %s %n",
                     bot.toString(),
                     botCandidate.toString())));
 
@@ -69,7 +69,7 @@ public class BotCycle {
             if (bot.analyzeBeautyWhetherSendRequest(botCandidate)) {
                 bots.get(candidateIndex).addRequest(
                         bot.sendRequest(botCandidate));
-                Platform.runLater(() -> setText(bot.getGeneratedHashForTextLabel(), String.format("%s sent match-request to %s %n",
+                Platform.runLater(() -> setText(bot.getGeneratedHashForTextLabel(), "PRESENT TEXT: " + String.format("%s sent match-request to %s %n",
                         bot.toString(),
                         botCandidate.toString())));
 
@@ -77,7 +77,7 @@ public class BotCycle {
 
                 Platform.runLater(() ->
                         setText(bot.getGeneratedHashForTextLabel(),
-                                "waiting for ai api response"));
+                                "PRESENT TEXT: " + "waiting for ai api response"));
 
                 String pickupLine = bot.generateResponseToTheText(String.format("""
                         You are on a dating program and you found someone you would like to talk with - write first message.
@@ -86,15 +86,15 @@ public class BotCycle {
                         
                                     Rules:
                                     - Speak naturally, like a human.
-                                    - Use simple everyday language.
-                                    - Keep responses short, maximum 25 words, best results are 9-15.
+                                    - Keep responses very short and simple, maximum 7 words.
                         """, bot.getSummaryPersonality(), botCandidate.getSummaryPersonality())).getFirst();
-                Platform.runLater(() -> setText(bot.getGeneratedHashForTextLabel(), String.format("%s texted %s with message: %s %n",
+                Platform.runLater(() -> setText(bot.getGeneratedHashForAftertasteTextLabel(),
+                        "AFTERTASTE TEXT: " + String.format("%s texted %s with message: %s %n",
                         bot.toString(),
                         botCandidate.toString(),
                         pickupLine)));
             } else {
-                Platform.runLater(() -> setText(bot.getGeneratedHashForTextLabel(), String.format("%s don't like sending match-request to %s %n",
+                Platform.runLater(() -> setText(bot.getGeneratedHashForTextLabel(), "PRESENT TEXT: " + String.format("%s don't like sending match-request to %s %n",
                         bot.toString(),
                         botCandidate.toString())));
             }
@@ -120,7 +120,7 @@ public class BotCycle {
                     if (bot.acceptedBeautyOfCandidate(request.sender)) {
                         request.requestStatus = MatchRequestStatus.ACCEPTED;
                         Platform.runLater(() -> setText(bot.getGeneratedHashForTextLabel(),
-                                String.format("%s accepted match-request from %s %n",
+                                "PRESENT TEXT: " + String.format("%s accepted match-request from %s %n",
                                 request.recipient.toString(),
                                 request.sender.toString())));
 
@@ -129,7 +129,7 @@ public class BotCycle {
                     else {
                         request.requestStatus = MatchRequestStatus.REJECTED;
                         Platform.runLater(() -> setText(bot.getGeneratedHashForTextLabel(),
-                                String.format("%s rejected match-request from %s %n",
+                                "PRESENT TEXT: " + String.format("%s rejected match-request from %s %n",
                                 request.recipient.toString(),
                                 request.sender.toString())));
 

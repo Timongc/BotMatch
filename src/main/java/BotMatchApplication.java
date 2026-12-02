@@ -160,7 +160,8 @@ public class BotMatchApplication extends Application {
     private void addInitialBotsToLabels(List<Bot> bots) {
         for (Bot bot : bots) {
             addText(bot.getGeneratedHashForNameLabel(), bot.getName());
-            addText(bot.getGeneratedHashForTextLabel(), "initial command of " + bot.getName());
+            addText(bot.getGeneratedHashForTextLabel(), "PRESENT TEXT: " + "initial command of " + bot.getName());
+            addText(bot.getGeneratedHashForAftertasteTextLabel(), "AFTERTASTE TEXT: " + "initial of " + bot.getName());
         }
     }
 }

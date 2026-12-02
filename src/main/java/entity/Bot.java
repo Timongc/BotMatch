@@ -138,6 +138,10 @@ public class Bot {
     public String getGeneratedHashForTextLabel() {
         return this.getName() + "_text";
     }
+    public String getGeneratedHashForAftertasteTextLabel() {
+        return this.getName() + "_aftertasteText";
+    }
+
 
     public List<String> generateResponseToTheText(String requestText) {
         OpenAIClient client = OpenAIOkHttpClient.builder().apiKey(ApiKey.getApiKey()).build();
