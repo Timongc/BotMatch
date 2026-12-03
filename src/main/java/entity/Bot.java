@@ -29,6 +29,8 @@ public class Bot {
 
     private String summaryPersonality;
 
+    public Boolean sendingRequestOverChecking = true;
+
     public final HashMap<List<String>, String> timetable;
 
     public Bot(String name, List<Integer> beauty, String summaryPersonality) {

@@ -50,10 +50,23 @@ public class BotCycle {
     }
 
     private static void checkingDatingProgramCommand(Bot bot) {
+        if (bot.sendingRequestOverChecking) {
+            sendingMatchRequestCommand(bot);
+        }
+        else {
+            checkingReceivedRequestsCommand(bot);
+        }
+    }
+
+    private static void sendingMatchRequestCommand(Bot bot) {
         List<Bot> bots = DatingProgram.bots;
         Bot botCandidate;
         int candidateIndex = bot.findCandidate(bots);
         botCandidate = bots.get(candidateIndex);
+
+        Platform.runLater(() -> setText(bot.getGeneratedHashForTextLabel(),
+                "PRESENT TEXT: " + "checking notifications"));
+        bot.sendingRequestOverChecking = false;
 
         try {
             TimerThread.stopTimer();
@@ -90,9 +103,9 @@ public class BotCycle {
                         """, bot.getSummaryPersonality(), botCandidate.getSummaryPersonality())).getFirst();
                 Platform.runLater(() -> setText(bot.getGeneratedHashForAftertasteTextLabel(),
                         "AFTERTASTE TEXT: " + String.format("%s texted %s with message: %s %n",
-                        bot.toString(),
-                        botCandidate.toString(),
-                        pickupLine)));
+                                bot.toString(),
+                                botCandidate.toString(),
+                                pickupLine)));
             } else {
                 Platform.runLater(() -> setText(bot.getGeneratedHashForTextLabel(), "PRESENT TEXT: " + String.format("%s don't like sending match-request to %s %n",
                         bot.toString(),
@@ -109,10 +122,23 @@ public class BotCycle {
         } finally {
             TimerThread.reactivateTimer();
         }
+    }
+
+    private static void checkingReceivedRequestsCommand(Bot bot) {
+
+        Platform.runLater(() -> setText(bot.getGeneratedHashForTextLabel(),
+                "PRESENT TEXT: " + "checking notifications"));
+        bot.sendingRequestOverChecking = true;
 
         if (!bot.getReceivedRequestsWithSentStatus().isEmpty()) {
 
             TimerThread.stopTimer();
+
+            try {
+                Thread.sleep(300);
+            } catch (InterruptedException e) {
+                System.out.println("interrupted somehow");
+            }
 
             for (MatchRequest request : bot.getReceivedRequestsWithSentStatus()) {
 
@@ -121,8 +147,8 @@ public class BotCycle {
                         request.requestStatus = MatchRequestStatus.ACCEPTED;
                         Platform.runLater(() -> setText(bot.getGeneratedHashForTextLabel(),
                                 "PRESENT TEXT: " + String.format("%s accepted match-request from %s %n",
-                                request.recipient.toString(),
-                                request.sender.toString())));
+                                        request.recipient.toString(),
+                                        request.sender.toString())));
 
                         Thread.sleep(OneTick.TICK_MILLISECONDS);
                     }
@@ -130,8 +156,8 @@ public class BotCycle {
                         request.requestStatus = MatchRequestStatus.REJECTED;
                         Platform.runLater(() -> setText(bot.getGeneratedHashForTextLabel(),
                                 "PRESENT TEXT: " + String.format("%s rejected match-request from %s %n",
-                                request.recipient.toString(),
-                                request.sender.toString())));
+                                        request.recipient.toString(),
+                                        request.sender.toString())));
 
                         Thread.sleep(OneTick.TICK_MILLISECONDS);
                     }
@@ -144,7 +170,6 @@ public class BotCycle {
             }
 
             TimerThread.reactivateTimer();
-
         }
     }
 }
