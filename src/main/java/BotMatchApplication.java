@@ -7,9 +7,7 @@ import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
-import javafx.scene.layout.BorderPane;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.VBox;
+import javafx.scene.layout.*;
 import javafx.stage.Stage;
 import workers.BotCycle;
 import workers.DatingProgram;
@@ -28,6 +26,99 @@ public class BotMatchApplication extends Application {
 
 
     @Override
+    public void start(Stage stage) {
+
+        Pane pane = new Pane();
+
+        // Top structure
+        Button button1 = new Button("-1m");
+        Label time = new Label(TimerThread.getTime());
+        Button button2 = new Button("+1m");
+
+        int leftX = 20;
+        int rightX = 150;
+        int startY = 20;
+        int rowHeight = 200;
+
+        // Timer controls
+        button1.relocate(leftX, startY);
+        time.relocate(leftX + 60, startY);
+        button2.relocate(leftX + 150, startY);
+
+        time.setStyle("-fx-text-fill: white;");
+
+        // First entry
+        Label shortText = new Label("Jake:");
+        shortText.relocate(leftX, startY + 60);
+
+        Label mediumText = new Label("checking notifications");
+        mediumText.relocate(rightX, startY + 60);
+
+        Label longText = new Label("""
+            You are on a dating program and you found someone you would like to talk with - write first message.
+            Your personality: %s
+            Person's personality: %s
+
+            Rules:
+            - Speak naturally, like a human.
+            - Keep responses very short and simple, maximum 7 words.
+            """);
+
+        longText.setPrefWidth(600);
+        longText.setWrapText(true);
+        longText.relocate(rightX, startY + 85);
+
+        // Second entry
+        Label shortText2 = new Label("Lisa:");
+        shortText2.relocate(leftX, startY + rowHeight);
+
+        Label mediumText2 = new Label("sending request to Roze");
+        mediumText2.relocate(rightX, startY + rowHeight);
+
+        Label longText2 = new Label(
+                "she thinks about new novel she noticed in book store near her house but couldn't buy it there because of long queue but description of book was so good that she can't stop thinking about it"
+        );
+
+        longText2.setPrefWidth(600);
+        longText2.setWrapText(true);
+        longText2.relocate(rightX, startY + rowHeight + 25);
+
+        // Register labels
+        texts.put("time", time);
+
+        // Start threads
+        startThreads();
+
+        // Add everything to Pane
+        pane.getChildren().addAll(
+                button1, time, button2,
+                shortText, mediumText, longText,
+                shortText2, mediumText2, longText2
+        );
+
+        // Scene
+        Scene scene = new Scene(pane, 800, 600);
+        pane.setStyle("-fx-background-color: black;");
+
+        stage.setTitle("BotMatch");
+        stage.setScene(scene);
+        stage.show();
+
+        // Button logic
+        button1.setOnAction(event ->
+                setText("time", texts.get("time").getText() + "-1"));
+
+        button2.setOnAction(event ->
+                setText("time", texts.get("time").getText() + "+1"));
+    }
+
+    @Override
+    public void stop() {
+        executor.shutdown();
+        timeExecutor.shutdown();
+    }
+
+    /*@Override
     public void start(Stage stage) {
 
         // Top structure
@@ -73,7 +164,60 @@ public class BotMatchApplication extends Application {
     public void stop() {
         executor.shutdown();
         timeExecutor.shutdown();
-    }
+    }*/
+
+    /*@Override
+    public void start(Stage stage) {
+        Pane pane = new Pane();
+
+        int leftX = 20;
+        int rightX = 150;
+        int startY = 20;
+        int rowHeight = 200;
+
+// First entry
+        Label shortText = new Label("Jake:");
+        shortText.relocate(leftX, startY);
+
+        Label mediumText = new Label("checking notifications");
+        mediumText.relocate(rightX, startY);
+
+        Label longText = new Label("""
+                        You are on a dating program and you found someone you would like to talk with - write first message.
+                        Your personality: %s
+                        Person's personality: %s
+                        
+                                    Rules:
+                                    - Speak naturally, like a human.
+                                    - Keep responses very short and simple, maximum 7 words.
+                        """);
+        longText.setPrefWidth(600);
+        longText.setWrapText(true);
+        longText.relocate(rightX, startY + 25);
+
+// Second entry
+        Label shortText2 = new Label("Lisa:");
+        shortText2.relocate(leftX, startY + rowHeight);
+
+        Label mediumText2 = new Label("sending request to Roze");
+        mediumText2.relocate(rightX, startY + rowHeight);
+
+        Label longText2 = new Label("she thinks about new novel she noticed in book store near her house but couldn't buy it there because of long queue but description of book was so good that she can't stop thinking about it");
+        longText2.setPrefWidth(600);
+        longText2.setWrapText(true);
+        longText2.relocate(rightX, startY + rowHeight + 25);
+
+        pane.getChildren().addAll(
+                shortText, mediumText, longText,
+                shortText2, mediumText2, longText2
+        );
+
+        Scene scene = new Scene(pane, 800, 600);
+
+        stage.setTitle("BotMatch");
+        stage.setScene(scene);
+        stage.show();
+    }*/
 
     public static void main(String[] args) {
 
