@@ -26,7 +26,7 @@ public class BotCycle {
                 if (actionInterval.isEmpty()) {
                     System.out.println(bot.toString() + "nothing in diary");
                     Platform.runLater(() -> {
-                        setText(bot.getGeneratedHashForTextLabel(), "PRESENT TEXT: " + "nothing in diary");
+                        setText(bot.getGeneratedHashForTextLabel(), "nothing in diary");
                     });
 
                     continue;
@@ -69,8 +69,7 @@ public class BotCycle {
         int candidateIndex = bot.findCandidate(bots);
         botCandidate = bots.get(candidateIndex);
 
-        Platform.runLater(() -> setText(bot.getGeneratedHashForTextLabel(),
-                "PRESENT TEXT: " + "checking notifications"));
+        Platform.runLater(() -> setText(bot.getGeneratedHashForTextLabel(), "checking notifications"));
         bot.sendingRequestOverChecking = false;
 
         try {
@@ -78,7 +77,7 @@ public class BotCycle {
 
             Thread.sleep(OneTick.TICK_MILLISECONDS);
 
-            Platform.runLater(() -> setText(bot.getGeneratedHashForTextLabel(), "PRESENT TEXT: " + String.format("%s is analyzing %s %n",
+            Platform.runLater(() -> setText(bot.getGeneratedHashForTextLabel(), String.format("%s is analyzing %s %n",
                     bot.toString(),
                     botCandidate.toString())));
 
@@ -87,15 +86,14 @@ public class BotCycle {
             if (bot.analyzeBeautyWhetherSendRequest(botCandidate)) {
                 bots.get(candidateIndex).addRequest(
                         bot.sendRequest(botCandidate));
-                Platform.runLater(() -> setText(bot.getGeneratedHashForTextLabel(), "PRESENT TEXT: " + String.format("%s sent match-request to %s %n",
+                Platform.runLater(() -> setText(bot.getGeneratedHashForTextLabel(), String.format("%s sent match-request to %s %n",
                         bot.toString(),
                         botCandidate.toString())));
 
                 Thread.sleep(OneTick.TICK_MILLISECONDS);
 
                 Platform.runLater(() ->
-                        setText(bot.getGeneratedHashForTextLabel(),
-                                "PRESENT TEXT: " + "waiting for ai api response"));
+                        setText(bot.getGeneratedHashForTextLabel(), "waiting for ai api response"));
 
                 String pickupLine = bot.generateResponseToTheText(String.format("""
                         You are on a dating program and you found someone you would like to talk with - write first message.
@@ -107,12 +105,12 @@ public class BotCycle {
                                     - Keep responses very short and simple, maximum 7 words.
                         """, bot.getSummaryPersonality(), botCandidate.getSummaryPersonality())).getFirst();
                 Platform.runLater(() -> setText(bot.getGeneratedHashForAftertasteTextLabel(),
-                        "AFTERTASTE TEXT: " + String.format("%s texted %s with message: %s %n",
+                        String.format("%s texted %s with message: %s %n",
                                 bot.toString(),
                                 botCandidate.toString(),
                                 pickupLine)));
             } else {
-                Platform.runLater(() -> setText(bot.getGeneratedHashForTextLabel(), "PRESENT TEXT: " + String.format("%s don't like sending match-request to %s %n",
+                Platform.runLater(() -> setText(bot.getGeneratedHashForTextLabel(), String.format("%s don't like sending match-request to %s %n",
                         bot.toString(),
                         botCandidate.toString())));
             }
@@ -131,8 +129,7 @@ public class BotCycle {
 
     private static void checkingReceivedRequestsCommand(Bot bot) {
 
-        Platform.runLater(() -> setText(bot.getGeneratedHashForTextLabel(),
-                "PRESENT TEXT: " + "checking notifications"));
+        Platform.runLater(() -> setText(bot.getGeneratedHashForTextLabel(), "checking notifications"));
         bot.sendingRequestOverChecking = true;
 
         if (!bot.getReceivedRequestsWithSentStatus().isEmpty()) {
@@ -151,7 +148,7 @@ public class BotCycle {
                     if (bot.acceptedBeautyOfCandidate(request.sender)) {
                         request.requestStatus = MatchRequestStatus.ACCEPTED;
                         Platform.runLater(() -> setText(bot.getGeneratedHashForTextLabel(),
-                                "PRESENT TEXT: " + String.format("%s accepted match-request from %s %n",
+                                String.format("%s accepted match-request from %s %n",
                                         request.recipient.toString(),
                                         request.sender.toString())));
 
@@ -160,7 +157,7 @@ public class BotCycle {
                     else {
                         request.requestStatus = MatchRequestStatus.REJECTED;
                         Platform.runLater(() -> setText(bot.getGeneratedHashForTextLabel(),
-                                "PRESENT TEXT: " + String.format("%s rejected match-request from %s %n",
+                                String.format("%s rejected match-request from %s %n",
                                         request.recipient.toString(),
                                         request.sender.toString())));
 

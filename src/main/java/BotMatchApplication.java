@@ -279,10 +279,18 @@ public class BotMatchApplication extends Application {
 
     private void addInitialBotsToLabels(List<Bot> bots) {
         int i = 0;
-        int initialX = 200;
-        int initialY = 80;
-        int heightOfLabelBot = 160;
+        int initialX, initialY;
+        int heightOfLabelBot = 80;
         for (Bot bot : bots) {
+            if (i % 2 == 0) {
+                initialX = 50;
+                initialY = 160;
+            }
+            else {
+                initialX = 650;
+                initialY = 160 - heightOfLabelBot;
+            }
+
             addLabelBot(bot.getGeneratedHashForNameLabel(),
                     bot.getName(),
                     bot.getGeneratedHashForTextLabel(),
