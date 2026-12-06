@@ -12,7 +12,7 @@ import static workers.LabelTextModification.setText;
 
 public class TimerThread {
     private static String time;
-    private static final AtomicBoolean isTimeActivated = new AtomicBoolean(true);
+    public static final AtomicBoolean isTimeActivated = new AtomicBoolean(false);
     private static final Object lock = new Object();
 
     public static void startTimeThread() {
@@ -42,12 +42,14 @@ public class TimerThread {
             isTimeActivated.set(true);
             lock.notifyAll();
         }
+        Platform.runLater(() -> setText("timerStatus", isTimeActivated.toString()));
     }
 
     public static void stopTimer() {
         synchronized (lock) {
             isTimeActivated.set(false);
         }
+        Platform.runLater(() -> setText("timerStatus", isTimeActivated.toString()));
     }
 
     public static void setTime(String toTime) {

@@ -9,6 +9,7 @@ import javafx.application.Platform;
 import java.util.List;
 
 import static workers.LabelTextModification.setText;
+import static workers.TimerThread.isTimeActivated;
 
 public class BotCycle {
 
@@ -33,7 +34,11 @@ public class BotCycle {
 
                 Runnable taskToExecute = taskFromString(bot, bot.timetable.get(actionInterval));
 
-                taskToExecute.run();
+                if (isTimeActivated.get()) {
+                    taskToExecute.run();
+                } else {
+                    System.out.println("task won't be executed. Task's name: " + bot.timetable.get(actionInterval));
+                }
 
             }
         } catch (InterruptedException e) {

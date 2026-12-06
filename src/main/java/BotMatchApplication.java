@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.concurrent.*;
 
 import static workers.LabelTextModification.*;
+import static workers.TimerThread.isTimeActivated;
 
 public class BotMatchApplication extends Application {
 
@@ -33,6 +34,16 @@ public class BotMatchApplication extends Application {
         Label time = new Label(TimerThread.getTime());
         Button button2 = new Button("+1m");
 
+        Button continueTimeButton = new Button("continue");
+        Button stopTimeButton = new Button("stop");
+        Label timerStatusLabel = new Label(isTimeActivated.toString());
+        continueTimeButton.relocate(250, 20);
+        stopTimeButton.relocate(325, 20);
+        timerStatusLabel.relocate(400, 20);
+
+        timerStatusLabel.setStyle(styleOfLabels);
+        texts.put("timerStatus", timerStatusLabel);
+
         int leftX = 20;
         int rightX = 150;
         int startY = 20;
@@ -43,7 +54,7 @@ public class BotMatchApplication extends Application {
         time.relocate(leftX + 60, startY);
         button2.relocate(leftX + 150, startY);
 
-        time.setStyle("-fx-text-fill: white;");
+        time.setStyle(styleOfLabels);
 
 
         // Register labels
@@ -54,7 +65,8 @@ public class BotMatchApplication extends Application {
 
         // Add everything to Pane
         pane.getChildren().addAll(
-                button1, time, button2
+                button1, time, button2,
+                continueTimeButton, stopTimeButton, timerStatusLabel
         );
 
         // Scene
@@ -71,6 +83,10 @@ public class BotMatchApplication extends Application {
 
         button2.setOnAction(event ->
                 setText("time", texts.get("time").getText() + "+1"));
+
+        continueTimeButton.setOnAction(event -> TimerThread.reactivateTimer());
+
+        stopTimeButton.setOnAction(event -> TimerThread.stopTimer());
     }
 
     @Override
