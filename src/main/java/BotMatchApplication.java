@@ -28,8 +28,6 @@ public class BotMatchApplication extends Application {
     @Override
     public void start(Stage stage) {
 
-        Pane pane = new Pane();
-
         // Top structure
         Button button1 = new Button("-1m");
         Label time = new Label(TimerThread.getTime());
@@ -47,41 +45,6 @@ public class BotMatchApplication extends Application {
 
         time.setStyle("-fx-text-fill: white;");
 
-        // First entry
-        Label shortText = new Label("Jake:");
-        shortText.relocate(leftX, startY + 60);
-
-        Label mediumText = new Label("checking notifications");
-        mediumText.relocate(rightX, startY + 60);
-
-        Label longText = new Label("""
-            You are on a dating program and you found someone you would like to talk with - write first message.
-            Your personality: %s
-            Person's personality: %s
-
-            Rules:
-            - Speak naturally, like a human.
-            - Keep responses very short and simple, maximum 7 words.
-            """);
-
-        longText.setPrefWidth(600);
-        longText.setWrapText(true);
-        longText.relocate(rightX, startY + 85);
-
-        // Second entry
-        Label shortText2 = new Label("Lisa:");
-        shortText2.relocate(leftX, startY + rowHeight);
-
-        Label mediumText2 = new Label("sending request to Roze");
-        mediumText2.relocate(rightX, startY + rowHeight);
-
-        Label longText2 = new Label(
-                "she thinks about new novel she noticed in book store near her house but couldn't buy it there because of long queue but description of book was so good that she can't stop thinking about it"
-        );
-
-        longText2.setPrefWidth(600);
-        longText2.setWrapText(true);
-        longText2.relocate(rightX, startY + rowHeight + 25);
 
         // Register labels
         texts.put("time", time);
@@ -91,9 +54,7 @@ public class BotMatchApplication extends Application {
 
         // Add everything to Pane
         pane.getChildren().addAll(
-                button1, time, button2,
-                shortText, mediumText, longText,
-                shortText2, mediumText2, longText2
+                button1, time, button2
         );
 
         // Scene
@@ -301,10 +262,19 @@ public class BotMatchApplication extends Application {
     }
 
     private void addInitialBotsToLabels(List<Bot> bots) {
+        int i = 0;
+        int initialX = 200;
+        int initialY = 80;
+        int heightOfLabelBot = 160;
         for (Bot bot : bots) {
-            addText(bot.getGeneratedHashForNameLabel(), bot.getName());
-            addText(bot.getGeneratedHashForTextLabel(), "PRESENT TEXT: " + "initial command of " + bot.getName());
-            addText(bot.getGeneratedHashForAftertasteTextLabel(), "AFTERTASTE TEXT: " + "initial of " + bot.getName());
+            addLabelBot(bot.getGeneratedHashForNameLabel(),
+                    bot.getName(),
+                    bot.getGeneratedHashForTextLabel(),
+                    bot.getGeneratedHashForAftertasteTextLabel(),
+                    initialX,
+                    initialY + (heightOfLabelBot * i)
+                    );
+            i++;
         }
     }
 }
