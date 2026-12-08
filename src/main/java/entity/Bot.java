@@ -137,11 +137,11 @@ public class Bot {
     public String getGeneratedHashForNameLabel() {
         return this.getName() + "_name";
     }
-    public String getGeneratedHashForTextLabel() {
-        return this.getName() + "_text";
+    public static String getGeneratedHashForIndexedActionLabel(String name, int i) {
+        return name + "_action_" + i;
     }
-    public String getGeneratedHashForAftertasteTextLabel() {
-        return this.getName() + "_aftertasteText";
+    public static String getGeneratedHashForIndexedNotificationLabel(String name, int i) {
+        return name + "_notification_" + i;
     }
 
 

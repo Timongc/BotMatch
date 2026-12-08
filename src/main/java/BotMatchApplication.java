@@ -293,8 +293,6 @@ public class BotMatchApplication extends Application {
 
             addLabelBot(bot.getGeneratedHashForNameLabel(),
                     bot.getName(),
-                    bot.getGeneratedHashForTextLabel(),
-                    bot.getGeneratedHashForAftertasteTextLabel(),
                     initialX,
                     initialY + (heightOfLabelBot * i)
                     );

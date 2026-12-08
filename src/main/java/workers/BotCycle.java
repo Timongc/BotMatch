@@ -8,7 +8,7 @@ import javafx.application.Platform;
 
 import java.util.List;
 
-import static workers.LabelTextModification.setText;
+import static workers.LabelTextModification.*;
 import static workers.TimerThread.isTimeActivated;
 
 public class BotCycle {
@@ -26,7 +26,7 @@ public class BotCycle {
                 if (actionInterval.isEmpty()) {
                     System.out.println(bot.toString() + "nothing in diary");
                     Platform.runLater(() -> {
-                        setText(bot.getGeneratedHashForTextLabel(), "nothing in diary");
+                        addLastAction(bot, "nothing in diary");
                     });
 
                     continue;
@@ -69,7 +69,7 @@ public class BotCycle {
         int candidateIndex = bot.findCandidate(bots);
         botCandidate = bots.get(candidateIndex);
 
-        Platform.runLater(() -> setText(bot.getGeneratedHashForTextLabel(), "checking notifications"));
+        Platform.runLater(() -> addLastAction(bot, "analyzing candidates"));
         bot.sendingRequestOverChecking = false;
 
         try {
@@ -77,7 +77,7 @@ public class BotCycle {
 
             Thread.sleep(OneTick.TICK_MILLISECONDS);
 
-            Platform.runLater(() -> setText(bot.getGeneratedHashForTextLabel(), String.format("%s is analyzing %s %n",
+            Platform.runLater(() -> addLastAction(bot, String.format("%s is analyzing %s %n",
                     bot.toString(),
                     botCandidate.toString())));
 
@@ -86,14 +86,13 @@ public class BotCycle {
             if (bot.analyzeBeautyWhetherSendRequest(botCandidate)) {
                 bots.get(candidateIndex).addRequest(
                         bot.sendRequest(botCandidate));
-                Platform.runLater(() -> setText(bot.getGeneratedHashForTextLabel(), String.format("%s sent match-request to %s %n",
+                Platform.runLater(() -> addLastAction(bot, String.format("%s sent match-request to %s %n",
                         bot.toString(),
                         botCandidate.toString())));
 
                 Thread.sleep(OneTick.TICK_MILLISECONDS);
 
-                Platform.runLater(() ->
-                        setText(bot.getGeneratedHashForTextLabel(), "waiting for ai api response"));
+                Platform.runLater(() -> addLastAction(bot, "waiting for ai api response"));
 
                 String pickupLine = bot.generateResponseToTheText(String.format("""
                         You are on a dating program and you found someone you would like to talk with - write first message.
@@ -104,13 +103,12 @@ public class BotCycle {
                                     - Speak naturally, like a human.
                                     - Keep responses very short and simple, maximum 7 words.
                         """, bot.getSummaryPersonality(), botCandidate.getSummaryPersonality())).getFirst();
-                Platform.runLater(() -> setText(bot.getGeneratedHashForAftertasteTextLabel(),
-                        String.format("%s texted %s with message: %s %n",
-                                bot.toString(),
-                                botCandidate.toString(),
-                                pickupLine)));
+                Platform.runLater(() -> addLastAction(bot, String.format("%s texted %s with message: %s %n",
+                        bot.toString(),
+                        botCandidate.toString(),
+                        pickupLine)));
             } else {
-                Platform.runLater(() -> setText(bot.getGeneratedHashForTextLabel(), String.format("%s don't like sending match-request to %s %n",
+                Platform.runLater(() -> addLastAction(bot, String.format("%s don't like sending match-request to %s %n",
                         bot.toString(),
                         botCandidate.toString())));
             }
@@ -119,9 +117,7 @@ public class BotCycle {
 
         } catch (InterruptedException e) {
             System.out.println("Something interrupted sending/analyzing_send requests");
-            Platform.runLater(() ->
-                    setText(bot.getGeneratedHashForTextLabel(),
-                            "was interrupted sending/analyzing_send requests"));
+            Platform.runLater(() -> addLastAction(bot, "was interrupted sending/analyzing_send requests"));
         } finally {
             TimerThread.reactivateTimer();
         }
@@ -129,7 +125,7 @@ public class BotCycle {
 
     private static void checkingReceivedRequestsCommand(Bot bot) {
 
-        Platform.runLater(() -> setText(bot.getGeneratedHashForTextLabel(), "checking notifications"));
+        Platform.runLater(() -> addLastNotification(bot, "checking notifications"));
         bot.sendingRequestOverChecking = true;
 
         if (!bot.getReceivedRequestsWithSentStatus().isEmpty()) {
@@ -147,27 +143,25 @@ public class BotCycle {
                 try {
                     if (bot.acceptedBeautyOfCandidate(request.sender)) {
                         request.requestStatus = MatchRequestStatus.ACCEPTED;
-                        Platform.runLater(() -> setText(bot.getGeneratedHashForTextLabel(),
+                        Platform.runLater(() -> addLastAction(bot,
                                 String.format("%s accepted match-request from %s %n",
-                                        request.recipient.toString(),
-                                        request.sender.toString())));
+                                request.recipient.toString(),
+                                request.sender.toString())));
 
                         Thread.sleep(OneTick.TICK_MILLISECONDS);
                     }
                     else {
                         request.requestStatus = MatchRequestStatus.REJECTED;
-                        Platform.runLater(() -> setText(bot.getGeneratedHashForTextLabel(),
+                        Platform.runLater(() -> addLastAction(bot,
                                 String.format("%s rejected match-request from %s %n",
-                                        request.recipient.toString(),
-                                        request.sender.toString())));
+                                request.recipient.toString(),
+                                request.sender.toString())));
 
                         Thread.sleep(OneTick.TICK_MILLISECONDS);
                     }
                 } catch (InterruptedException e) {
                     System.out.println("Something interrupted checking new requests");
-                    Platform.runLater(() ->
-                            setText(bot.getGeneratedHashForTextLabel(),
-                                    "was interrupted checking requests"));
+                    Platform.runLater(() -> addLastAction(bot, "was interrupted checking requests"));
                 }
             }
 
