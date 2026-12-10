@@ -5,15 +5,17 @@ import java.util.LinkedList;
 import java.util.List;
 import java.util.Random;
 
-import com.openai.client.OpenAIClient;
-import com.openai.client.okhttp.OpenAIOkHttpClient;
-import com.openai.models.responses.Response;
-import com.openai.models.responses.ResponseCreateParams;
-import com.openai.models.responses.ResponseOutputText;
+import com.openai.models.responses.*;
 import config.ApiKey;
 import config.Timetable;
 import org.apache.commons.lang3.StringUtils;
-import workers.BotCycle;
+import com.openai.client.OpenAIClient;
+import com.openai.client.okhttp.OpenAIOkHttpClient;
+
+import com.openai.models.responses.StructuredResponse;
+import com.openai.models.responses.Response;
+import com.openai.models.responses.ResponseCreateParams;
+import com.openai.models.responses.StructuredResponseCreateParams;
 
 public class Bot {
 
@@ -158,5 +160,29 @@ public class Bot {
                 .flatMap(content -> content.outputText().stream())
                 .map(ResponseOutputText::text)
                 .toList();
+    }
+    public Decision generateAcceptance(String requestText) {
+
+        OpenAIClient client = OpenAIOkHttpClient.builder()
+                .apiKey(ApiKey.getApiKey())
+                .build();
+
+        StructuredResponseCreateParams<AIResponse> params =
+                ResponseCreateParams.builder()
+                        .model("gpt-4.1-mini")
+                        .input(requestText)
+                        .text(AIResponse.class)
+                        .build();
+
+        StructuredResponse<AIResponse> response =
+                client.responses().create(params);
+
+        return response.output().stream()
+                .flatMap(item -> item.message().stream())
+                .flatMap(message -> message.content().stream())
+                .flatMap(content -> content.outputText().stream())
+                .map(output -> output.decision)
+                .findFirst()
+                .orElseThrow();
     }
 }
