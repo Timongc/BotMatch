@@ -103,10 +103,17 @@ public class BotCycle {
                                     - Speak naturally, like a human.
                                     - Keep responses very short and simple, maximum 7 words.
                         """, bot.getSummaryPersonality(), botCandidate.getSummaryPersonality())).getFirst();
-                Platform.runLater(() -> addLastAction(bot, String.format("%s texted %s with message: %s %n",
-                        bot.toString(),
-                        botCandidate.toString(),
-                        pickupLine)));
+                Platform.runLater(() ->
+                        addLastAction(bot,
+                                String.format("%s texted %s with message: %s %n",
+                                        bot.toString(),
+                                        botCandidate.toString(),
+                                        pickupLine)));
+                Platform.runLater(() ->
+                        addLastNotification(botCandidate,
+                                String.format("%s texted you with message: %s %n",
+                                        bot.toString(),
+                                        pickupLine)));
             } else {
                 Platform.runLater(() -> addLastAction(bot, String.format("%s don't like sending match-request to %s %n",
                         bot.toString(),
