@@ -7,6 +7,7 @@ import entity.MatchRequestStatus;
 import javafx.application.Platform;
 
 import java.util.List;
+import java.util.Objects;
 
 import static workers.LabelTextModification.*;
 import static workers.TimerThread.isTimeActivated;
@@ -26,7 +27,18 @@ public class BotCycle {
                 if (actionInterval.isEmpty()) {
                     System.out.println(bot.toString() + "nothing in diary");
                     Platform.runLater(() -> {
-                        addLastAction(bot, "nothing in diary");
+                        if (!Objects.equals(
+                                texts.get(Bot.getGeneratedHashForIndexedActionLabel(bot.getName(), 0)).getText(),
+                                "++ nothing in diary")) {
+                            if (Objects.equals(
+                                    texts.get(Bot.getGeneratedHashForIndexedActionLabel(bot.getName(), 0)).getText(),
+                                    "nothing in diary")) {
+                                addLastAction(bot, "++ nothing in diary");
+                            }
+                            else {
+                                addLastAction(bot, "nothing in diary");
+                            }
+                        }
                     });
 
                     continue;
