@@ -4,8 +4,8 @@ public final class UIConstants {
     private UIConstants () {}
 
     // Window
-    public static final int WINDOW_WIDTH = 1000;
-    public static final int WINDOW_HEIGHT = 700;
+    public static final int WINDOW_WIDTH = 1500;
+    public static final int WINDOW_HEIGHT = 900;
 
     // General styling
     public static final String BACKGROUND_COLOR = "black";
@@ -13,9 +13,9 @@ public final class UIConstants {
 
     // Bot positions
     public static final int LEFT_COLUMN_X = 10;
-    public static final int RIGHT_COLUMN_X = 510;
+    public static final int RIGHT_COLUMN_X = 760;
     public static final int BOT_START_Y = 50;
-    public static final int BOT_ROW_HEIGHT = 250;
+    public static final int BOT_ROW_HEIGHT = 270;
 
     // Bot label positions
     public static final int BOT_NAME_WIDTH = 50;
@@ -28,10 +28,10 @@ public final class UIConstants {
     // Notification labels
     public static final int NOTIFICATION_START_OFFSET_Y = 0;
     public static final int NOTIFICATION_LABEL_HEIGHT = 25;
-    public static final int NOTIFICATION_GAP = 0;
+    public static final int NOTIFICATION_GAP = 10;
 
     // Label dimensions
-    public static final int BOT_TEXT_WIDTH = 500;
+    public static final int BOT_TEXT_WIDTH = 745;
 
     // Styles
     public static final String styleOfLabels = """
