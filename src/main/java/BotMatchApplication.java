@@ -17,6 +17,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.*;
 
+import static config.UIConstants.*;
 import static workers.LabelTextModification.*;
 import static workers.TimerThread.isTimeActivated;
 
@@ -37,28 +38,28 @@ public class BotMatchApplication extends Application {
         Button continueTimeButton = new Button("continue");
         Button stopTimeButton = new Button("stop");
         Label timerStatusLabel = new Label(isTimeActivated.toString());
+
         continueTimeButton.relocate(250, 20);
-        stopTimeButton.relocate(325, 20);
-        timerStatusLabel.relocate(400, 20);
+        stopTimeButton.relocate(350, 20);
+        timerStatusLabel.relocate(450, 20);
 
         timerStatusLabel.setStyle(styleOfLabels);
         texts.put("timerStatus", timerStatusLabel);
 
-        int leftX = 20;
-        int rightX = 150;
-        int startY = 20;
-        int rowHeight = 200;
-
         // Timer controls
-        button1.relocate(leftX, startY);
-        time.relocate(leftX + 60, startY);
-        button2.relocate(leftX + 150, startY);
+        button1.relocate(LEFT_COLUMN_X, 20);
+        time.relocate(LEFT_COLUMN_X + 60, 20);
+        button2.relocate(LEFT_COLUMN_X + 150, 20);
 
         time.setStyle(styleOfLabels);
 
-
-        // Register labels
         texts.put("time", time);
+
+        // Button styling
+        button1.setStyle(styleOfButtons);
+        button2.setStyle(styleOfButtons);
+        continueTimeButton.setStyle(styleOfButtons);
+        stopTimeButton.setStyle(styleOfButtons);
 
         // Start threads
         startThreads();
@@ -70,8 +71,8 @@ public class BotMatchApplication extends Application {
         );
 
         // Scene
-        Scene scene = new Scene(pane, 800, 600);
-        pane.setStyle("-fx-background-color: black;");
+        Scene scene = new Scene(pane, WINDOW_WIDTH, WINDOW_HEIGHT);
+        pane.setStyle("-fx-background-color: " + BACKGROUND_COLOR + ";");
 
         stage.setTitle("BotMatch");
         stage.setScene(scene);
@@ -278,24 +279,24 @@ public class BotMatchApplication extends Application {
     }
 
     private void addInitialBotsToLabels(List<Bot> bots) {
-        int i = 0;
-        int initialX, initialY;
-        int heightOfLabelBot = 80;
-        for (Bot bot : bots) {
-            if (i % 2 == 0) {
-                initialX = 50;
-                initialY = 160;
-            }
-            else {
-                initialX = 650;
-                initialY = 160 - heightOfLabelBot;
-            }
 
-            addLabelBot(bot.getGeneratedHashForNameLabel(),
+        int i = 0;
+
+        for (Bot bot : bots) {
+
+            int initialX = (i % 2 == 0)
+                    ? LEFT_COLUMN_X
+                    : RIGHT_COLUMN_X;
+
+            int initialY = BOT_START_Y + (i / 2 * BOT_ROW_HEIGHT);
+
+            addLabelBot(
+                    bot.getGeneratedHashForNameLabel(),
                     bot.getName(),
                     initialX,
-                    initialY + (heightOfLabelBot * i)
-                    );
+                    initialY
+            );
+
             i++;
         }
     }

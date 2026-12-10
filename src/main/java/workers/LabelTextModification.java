@@ -7,6 +7,7 @@ import javafx.scene.layout.VBox;
 
 import java.util.HashMap;
 import java.util.List;
+import static config.UIConstants.*;
 
 public class LabelTextModification {
 
@@ -14,41 +15,71 @@ public class LabelTextModification {
 
     public static Pane pane = new Pane();
 
-    private static final Integer visibleActions = 5;
-
-    private static final Integer visibleNotifications = 5;
-
-    public static final String styleOfLabels = """
-            -fx-font-size: 12px;
-            -fx-text-fill: white;
-            """;
-
     public static void addLabelBot(String nameKey,
                                    String name,
                                    int namePosX, int namePosY) {
 
+        // Bot name
         Label nameLabel = new Label(name);
-        nameLabel.setStyle(styleOfLabels);
+
+        nameLabel.setStyle(styleOfBotNames);
+        nameLabel.setPrefWidth(BOT_NAME_WIDTH);
+
         nameLabel.relocate(namePosX, namePosY);
+
         texts.put(nameKey, nameLabel);
         pane.getChildren().add(nameLabel);
 
+
+        // Actions
         for (int i = 0; i < visibleActions; i++) {
+
             Label label0 = new Label("action" + i);
+
             label0.setStyle(styleOfLabels);
-            label0.relocate(namePosX + 50, namePosY + (15 * i));
-            label0.setPrefWidth(900);
+
+            label0.setPrefWidth(BOT_TEXT_WIDTH);
+            label0.setPrefHeight(ACTION_LABEL_HEIGHT);
+
             label0.setWrapText(true);
+
+            label0.relocate(
+                    namePosX + BOT_TEXT_OFFSET_X,
+                    namePosY + ACTION_START_OFFSET_Y + (ACTION_LABEL_HEIGHT * i)
+            );
+
             texts.put(Bot.getGeneratedHashForIndexedActionLabel(name, i), label0);
+
             pane.getChildren().add(label0);
         }
+
+
+        // Notifications
         for (int i = 0; i < visibleNotifications; i++) {
+
             Label label0 = new Label("notification" + i);
+
             label0.setStyle(styleOfLabels);
-            label0.relocate(namePosX + 50, namePosY + 80 + (15 * i));
-            label0.setPrefWidth(900);
+
+            label0.setPrefWidth(BOT_TEXT_WIDTH);
+            label0.setPrefHeight(NOTIFICATION_LABEL_HEIGHT);
+
             label0.setWrapText(true);
+
+            int notificationStartY =
+                    ACTION_START_OFFSET_Y
+                            + (ACTION_LABEL_HEIGHT * visibleActions)
+                            + NOTIFICATION_GAP;
+
+            label0.relocate(
+                    namePosX + BOT_TEXT_OFFSET_X,
+                    namePosY + NOTIFICATION_START_OFFSET_Y
+                            + notificationStartY
+                            + (NOTIFICATION_LABEL_HEIGHT * i)
+            );
+
             texts.put(Bot.getGeneratedHashForIndexedNotificationLabel(name, i), label0);
+
             pane.getChildren().add(label0);
         }
     }
