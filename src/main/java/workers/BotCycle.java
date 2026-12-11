@@ -19,7 +19,15 @@ public class BotCycle {
             while (!Thread.currentThread().isInterrupted()) {
                 Thread.sleep(OneTick.TICK_MILLISECONDS);
 
-                //System.out.println(bot.toString() + " :--: Bot cycle in THREAD test");
+                if (bot.isDating) {
+                    Platform.runLater(() -> addLastAction(bot, "dating"));
+                    break;
+                }
+
+                if (bot.foundMatch) {
+                    chattingWithAnotherBotCommand(bot);
+                    continue;
+                }
 
                 String currentTime = TimerThread.getTime();
                 List<String> actionInterval = TimerThread.findTimeInIntervals(currentTime, bot.timetable.keySet());
@@ -185,6 +193,29 @@ public class BotCycle {
             }
 
             TimerThread.reactivateTimer();
+        }
+    }
+
+    private static void sendMessageInChat(Bot bot) {
+        bot.turnToTextOverRead.set(true);
+
+//        Platform.runLater(() -> addLastAction(bot, "sending"));
+    }
+
+    private static void readMessageInChat(Bot bot) {
+
+    }
+
+    private static void chattingWithAnotherBotCommand(Bot bot) {
+        if (bot.wroteMessages == 0) {
+            bot.matchedBot.turnToTextOverRead.set(false);
+            bot.turnToTextOverRead.set(true);
+        }
+        if (bot.turnToTextOverRead.get()) {
+            sendMessageInChat(bot);
+        }
+        if (!bot.turnToTextOverRead.get()) {
+            readMessageInChat(bot);
         }
     }
 }

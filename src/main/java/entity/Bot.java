@@ -4,6 +4,7 @@ import java.util.HashMap;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Random;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import com.openai.models.responses.*;
 import config.ApiKey;
@@ -34,6 +35,15 @@ public class Bot {
     public Boolean sendingRequestOverChecking = true;
 
     public final HashMap<List<String>, String> timetable;
+
+    public Boolean foundMatch;
+    public Bot matchedBot;
+    public static final int messageForOneBot = 3;
+    public int wroteMessages = 0;
+    public AtomicBoolean turnToTextOverRead;
+    public String chatHistory;
+
+    public Boolean isDating;
 
     public Bot(String name, List<Integer> beauty, String summaryPersonality) {
         this.name = name;
