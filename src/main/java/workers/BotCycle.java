@@ -9,6 +9,8 @@ import javafx.application.Platform;
 import java.util.List;
 import java.util.Objects;
 
+import static entity.Bot.aiApiRequestPersonalities;
+import static entity.Bot.aiApiRequestRules;
 import static workers.LabelTextModification.*;
 import static workers.TimerThread.isTimeActivated;
 
@@ -114,15 +116,16 @@ public class BotCycle {
 
                 Platform.runLater(() -> addLastAction(bot, "waiting for ai api response"));
 
-                String pickupLine = bot.generateResponseToTheText(String.format("""
-                        You are on a dating program and you found someone you would like to talk with - write first message.
-                        Your personality: %s
-                        Person's personality: %s
-                        
-                                    Rules:
-                                    - Speak naturally, like a human.
-                                    - Keep responses very short and simple, maximum 7 words.
-                        """, bot.getSummaryPersonality(), botCandidate.getSummaryPersonality())).getFirst();
+                String pickupLine = bot.generateResponseToTheText(
+                                aiApiRequestRules()
+                                        + "%n"
+                                        + aiApiRequestPersonalities(
+                                            bot.getSummaryPersonality(),
+                                            botCandidate.getSummaryPersonality())
+                                        ).getFirst();
+
+                bot.chatHistory = pickupLine;
+
                 Platform.runLater(() ->
                         addLastAction(bot,
                                 String.format("%s texted %s with message: %s %n",
@@ -199,7 +202,9 @@ public class BotCycle {
     private static void sendMessageInChat(Bot bot) {
         bot.turnToTextOverRead.set(true);
 
-//        Platform.runLater(() -> addLastAction(bot, "sending"));
+        Platform.runLater(() -> addLastAction(bot, "sending"));
+
+        String nextPhrase = bot.generateResponseToTheText();
     }
 
     private static void readMessageInChat(Bot bot) {
@@ -214,7 +219,7 @@ public class BotCycle {
         if (bot.turnToTextOverRead.get()) {
             sendMessageInChat(bot);
         }
-        if (!bot.turnToTextOverRead.get()) {
+        else if (!bot.turnToTextOverRead.get()) {
             readMessageInChat(bot);
         }
     }

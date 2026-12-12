@@ -195,4 +195,23 @@ public class Bot {
                 .findFirst()
                 .orElseThrow();
     }
+
+    public static String aiApiRequestPersonalities(String botPersonality, String candidatePersonality) {
+        return String.format("""
+                Your personality: %s.
+                Person's personality: %s.""",
+                botPersonality,
+                candidatePersonality);
+    }
+    public static String aiApiRequestRules() {
+        return """
+                Rules:
+                - You are on a dating platform to find a boyfriend or girlfriend.
+                - Speak naturally, like a human.
+                - Keep responses very short and simple, maximum 7 words.""";
+    }
+
+    public static String initialChatHistory(String botPersonality, String candidatePersonality) {
+        return aiApiRequestRules() + "%n" + aiApiRequestPersonalities(botPersonality, candidatePersonality);
+    }
 }
