@@ -1,9 +1,6 @@
 package entity;
 
-import java.util.HashMap;
-import java.util.LinkedList;
-import java.util.List;
-import java.util.Random;
+import java.util.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import com.openai.models.responses.*;
@@ -36,14 +33,14 @@ public class Bot {
 
     public final HashMap<List<String>, String> timetable;
 
-    public Boolean foundMatch;
+    public Boolean foundMatch = false;
     public Bot matchedBot;
     public static final int messageForOneBot = 3;
     public int wroteMessages = 0;
     public AtomicBoolean turnToTextOverRead;
-    public String chatHistory;
+    public List<List<String>> chatHistory;
 
-    public Boolean isDating;
+    public Boolean isDating = false;
 
     public Bot(String name, List<Integer> beauty, String summaryPersonality) {
         this.name = name;
@@ -211,7 +208,28 @@ public class Bot {
                 - Keep responses very short and simple, maximum 7 words.""";
     }
 
-    public static String initialChatHistory(String botPersonality, String candidatePersonality) {
-        return aiApiRequestRules() + "%n" + aiApiRequestPersonalities(botPersonality, candidatePersonality);
+    public String getNamedChatHistory() {
+        StringBuilder dialogue = new StringBuilder();
+
+        for (int i = 1; i < chatHistory.size(); i++) {
+            dialogue.append(chatHistory.get(i).get(0))
+                    .append(": ")
+                    .append(chatHistory.get(i).get(1))
+                    .append(System.lineSeparator());
+        }
+
+        return dialogue.toString();
+    }
+
+    public String addInitialChatHistory(String botPersonality, String candidatePersonality) {
+        String initialChatHistory = aiApiRequestRules()
+                                    + System.lineSeparator()
+                                    + aiApiRequestPersonalities(botPersonality, candidatePersonality);
+
+        chatHistory = new ArrayList<>();
+        System.out.println("initial chat is ready in f");
+        chatHistory.add(List.of(this.getName(), initialChatHistory));
+
+        return initialChatHistory;
     }
 }

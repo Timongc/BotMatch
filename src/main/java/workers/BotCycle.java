@@ -6,11 +6,11 @@ import entity.MatchRequest;
 import entity.MatchRequestStatus;
 import javafx.application.Platform;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-import static entity.Bot.aiApiRequestPersonalities;
-import static entity.Bot.aiApiRequestRules;
+import static entity.Bot.*;
 import static workers.LabelTextModification.*;
 import static workers.TimerThread.isTimeActivated;
 
@@ -108,23 +108,34 @@ public class BotCycle {
             if (bot.analyzeBeautyWhetherSendRequest(botCandidate)) {
                 bots.get(candidateIndex).addRequest(
                         bot.sendRequest(botCandidate));
-                Platform.runLater(() -> addLastAction(bot, String.format("%s sent match-request to %s %n",
+                Platform.runLater(() -> addLastAction(bot, String.format("%s sent match-request to %s",
                         bot.toString(),
                         botCandidate.toString())));
 
-                Thread.sleep(OneTick.TICK_MILLISECONDS);
+                Thread.sleep(300);
 
-                Platform.runLater(() -> addLastAction(bot, "waiting for ai api response"));
+                System.out.println("initial chat is almost ready");
 
-                String pickupLine = bot.generateResponseToTheText(
-                                aiApiRequestRules()
-                                        + "%n"
-                                        + aiApiRequestPersonalities(
-                                            bot.getSummaryPersonality(),
-                                            botCandidate.getSummaryPersonality())
-                                        ).getFirst();
+                String initialChat = bot.addInitialChatHistory(bot.getSummaryPersonality(),
+                        botCandidate.getSummaryPersonality());
+                System.out.println("initial chat is ready");
+                System.out.println("initial chat: " + initialChat);
 
-                bot.chatHistory = pickupLine;
+                String messageForAi = initialChat
+                        + System.lineSeparator()
+                        + "You found someone you would like to talk with - write first message.";
+
+                Platform.runLater(() -> addLastAction(bot, "waiting for ai api response with message:"));
+                Thread.sleep(100);
+                Platform.runLater(() -> addLastAction(bot, String.format("Your personality: %s.",
+                                bot.getSummaryPersonality().replaceAll("\\R+", " "))));
+                Thread.sleep(200);
+                Platform.runLater(() -> addLastAction(bot, String.format("Person's personality: %s",
+                        botCandidate.getSummaryPersonality().replaceAll("\\R+", " "))));
+
+                String pickupLine = bot.generateResponseToTheText(messageForAi).getFirst();
+
+                bot.chatHistory.add(List.of(bot.getName(), pickupLine));
 
                 Platform.runLater(() ->
                         addLastAction(bot,
@@ -202,9 +213,25 @@ public class BotCycle {
     private static void sendMessageInChat(Bot bot) {
         bot.turnToTextOverRead.set(true);
 
-        Platform.runLater(() -> addLastAction(bot, "sending"));
+        Platform.runLater(() -> addLastAction(bot, "writing message to " + bot.matchedBot.toString()));
 
-        String nextPhrase = bot.generateResponseToTheText();
+        try {
+            Thread.sleep(OneTick.TICK_MILLISECONDS);
+
+            Platform.runLater(() -> addLastAction(bot, "waiting for ai api response"));
+
+            String nextPhrase = bot.generateResponseToTheText(
+                    bot.chatHistory
+                            + System.lineSeparator()
+                            + "Continue dialogue").getFirst();
+
+            bot.chatHistory.add(List.of(bot.getName(), nextPhrase));
+            Platform.runLater(() -> addLastAction(bot, "sent " + nextPhrase));
+            bot.matchedBot.chatHistory.add(List.of(bot.getName(), nextPhrase));
+            Platform.runLater(() -> addLastNotification(bot.matchedBot, bot.getName() + ": " + nextPhrase));
+        } catch (InterruptedException e) {
+            System.out.println(bot.getName() + " was interrupted sending message");
+        }
     }
 
     private static void readMessageInChat(Bot bot) {
