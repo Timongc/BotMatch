@@ -94,19 +94,21 @@ public class BotCycle {
         bot.lastSeenAppMinutes = now;
     }
 
+    /**
+     * Every time bot is in dating program it checks notifications first: someone could already be interested in it.
+     * Only if no chat started, bot looks for a candidate and sends match-request.
+     */
     private static void checkingDatingProgramCommand(Bot bot) throws InterruptedException {
-        if (bot.sendingRequestOverChecking) {
+        checkingReceivedRequestsCommand(bot);
+
+        if (!bot.foundMatch) {
             sendingMatchRequestCommand(bot);
-        }
-        else {
-            checkingReceivedRequestsCommand(bot);
         }
     }
 
     private static void sendingMatchRequestCommand(Bot bot) throws InterruptedException {
         List<Bot> bots = DatingProgram.bots;
         int candidateIndex = bot.findCandidate(bots);
-        bot.sendingRequestOverChecking = false;
 
         if (candidateIndex == -1) {
             addLastAction(bot, "no available candidates");
@@ -164,10 +166,10 @@ public class BotCycle {
 
     private static void checkingReceivedRequestsCommand(Bot bot) throws InterruptedException {
 
-        addLastNotification(bot, "checking notifications");
-        bot.sendingRequestOverChecking = true;
+        addLastAction(bot, "checking notifications");
 
         if (bot.getReceivedRequestsWithSentStatus().isEmpty()) {
+            addLastAction(bot, "no new match-requests");
             return;
         }
         TimerThread.sleep(300);
