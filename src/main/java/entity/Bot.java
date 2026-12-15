@@ -33,8 +33,8 @@ public class Bot {
     private volatile int idealCandidateElo;
     public static final int IDEAL_ELO_DECAY_PER_HOUR = 30;
     public static final int MIN_IDEAL_ELO = 0;
-    // last app-time bot saw, to count how much time passed without matches
-    public volatile String lastSeenTime;
+    // last app-time (minutes) bot saw, to count how much time passed without matches. -1 - not seen yet
+    public volatile long lastSeenAppMinutes = -1;
     private static final Object eloLock = new Object();
 
     private final List<MatchRequest> receivedRequests;
@@ -54,6 +54,8 @@ public class Bot {
     public volatile int messagesLimit = minMessagesForOneBot;
     public volatile int wroteMessages = 0;
     public final AtomicBoolean turnToTextOverRead = new AtomicBoolean(false);
+    // tick when bot got its turn: bot answers not earlier than next tick (one message per tick)
+    public volatile long turnReceivedAtTick = -1;
     public volatile List<List<String>> chatHistory;
     // decision after chat is over: ACCEPT - start dating, REJECT - stop talking
     public volatile Decision chatDecision;
@@ -102,7 +104,7 @@ public class Bot {
     // bot got a match - it is back to looking for someone at least as good as itself
     public void resetIdealCandidateElo() {
         idealCandidateElo = elo;
-        lastSeenTime = null;
+        lastSeenAppMinutes = -1;
     }
 
     /**
