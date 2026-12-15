@@ -41,8 +41,6 @@ public class Bot {
 
     private String summaryPersonality;
 
-    public Boolean sendingRequestOverChecking = true;
-
     public final HashMap<List<String>, String> timetable;
 
     // fields below are written by both bots of the chat (from different threads), so they are volatile
