@@ -2,6 +2,7 @@ package workers;
 
 import config.OneTick;
 import entity.Bot;
+import entity.Decision;
 import entity.MatchRequest;
 import entity.MatchRequestStatus;
 import javafx.application.Platform;
@@ -9,12 +10,16 @@ import javafx.application.Platform;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.concurrent.ThreadLocalRandom;
 
 import static entity.Bot.*;
 import static workers.LabelTextModification.*;
 import static workers.TimerThread.isTimeActivated;
 
 public class BotCycle {
+
+    // accepting request changes state of two bots, only one match can be created at a time
+    private static final Object matchLock = new Object();
 
     public static void cycle(Bot bot) {
         try {
@@ -89,10 +94,15 @@ public class BotCycle {
         List<Bot> bots = DatingProgram.bots;
         Bot botCandidate;
         int candidateIndex = bot.findCandidate(bots);
+        bot.sendingRequestOverChecking = false;
+
+        if (candidateIndex == -1) {
+            Platform.runLater(() -> addLastAction(bot, "no available candidates"));
+            return;
+        }
         botCandidate = bots.get(candidateIndex);
 
         Platform.runLater(() -> addLastAction(bot, "analyzing candidates"));
-        bot.sendingRequestOverChecking = false;
 
         try {
             TimerThread.stopTimer();
@@ -106,8 +116,8 @@ public class BotCycle {
             Thread.sleep(OneTick.TICK_MILLISECONDS);
 
             if (bot.analyzeBeautyWhetherSendRequest(botCandidate)) {
-                bots.get(candidateIndex).addRequest(
-                        bot.sendRequest(botCandidate));
+                Bot.updateElo(bot, botCandidate, true);
+                MatchRequest request = bot.sendRequest(botCandidate);
                 Platform.runLater(() -> addLastAction(bot, String.format("%s sent match-request to %s",
                         bot.toString(),
                         botCandidate.toString())));
@@ -116,7 +126,8 @@ public class BotCycle {
 
                 System.out.println("initial chat is almost ready");
 
-                String initialChat = bot.addInitialChatHistory(bot.getSummaryPersonality(),
+                // chat history itself is created only when request is accepted (bot can send several requests)
+                String initialChat = Bot.initialChatText(bot.getSummaryPersonality(),
                         botCandidate.getSummaryPersonality());
                 System.out.println("initial chat is ready");
                 System.out.println("initial chat: " + initialChat);
@@ -135,7 +146,9 @@ public class BotCycle {
 
                 String pickupLine = bot.generateResponseToTheText(messageForAi).getFirst();
 
-                bot.chatHistory.add(List.of(bot.getName(), pickupLine));
+                // request is visible for candidate only when its first message is ready
+                request.firstMessage = pickupLine;
+                botCandidate.addRequest(request);
 
                 Platform.runLater(() ->
                         addLastAction(bot,
@@ -149,6 +162,7 @@ public class BotCycle {
                                         bot.toString(),
                                         pickupLine)));
             } else {
+                Bot.updateElo(bot, botCandidate, false);
                 Platform.runLater(() -> addLastAction(bot, String.format("%s don't like sending match-request to %s %n",
                         bot.toString(),
                         botCandidate.toString())));
@@ -182,16 +196,38 @@ public class BotCycle {
             for (MatchRequest request : bot.getReceivedRequestsWithSentStatus()) {
 
                 try {
+                    if (!bot.isAvailableFor(request.sender)) {
+                        // sender is blocked or already dating
+                        request.requestStatus = MatchRequestStatus.INVALID;
+                        continue;
+                    }
                     if (bot.acceptedBeautyOfCandidate(request.sender)) {
-                        request.requestStatus = MatchRequestStatus.ACCEPTED;
+                        if (!startChat(request)) {
+                            if (bot.foundMatch) {
+                                // bot itself was matched meanwhile (its own request was accepted), request waits
+                                break;
+                            }
+                            request.requestStatus = MatchRequestStatus.INVALID;
+                            Platform.runLater(() -> addLastAction(bot,
+                                    String.format("%s is busy now, match-request is invalid %n",
+                                            request.sender.toString())));
+                            continue;
+                        }
+                        Bot.updateElo(bot, request.sender, true);
                         Platform.runLater(() -> addLastAction(bot,
                                 String.format("%s accepted match-request from %s %n",
                                 request.recipient.toString(),
                                 request.sender.toString())));
+                        Platform.runLater(() -> addLastNotification(request.sender,
+                                String.format("%s accepted your match-request %n",
+                                        request.recipient.toString())));
 
                         Thread.sleep(OneTick.TICK_MILLISECONDS);
+                        // bot is chatting now, other requests wait until chat is finished
+                        break;
                     }
                     else {
+                        Bot.updateElo(bot, request.sender, false);
                         request.requestStatus = MatchRequestStatus.REJECTED;
                         Platform.runLater(() -> addLastAction(bot,
                                 String.format("%s rejected match-request from %s %n",
@@ -210,44 +246,182 @@ public class BotCycle {
         }
     }
 
-    private static void sendMessageInChat(Bot bot) {
-        bot.turnToTextOverRead.set(true);
+    /**
+     * Creates chat between sender and recipient of accepted request.
+     * Returns false if one of the bots is already in another chat (or dating), then request is invalid.
+     */
+    private static boolean startChat(MatchRequest request) {
+        Bot sender = request.sender;
+        Bot recipient = request.recipient;
 
-        Platform.runLater(() -> addLastAction(bot, "writing message to " + bot.matchedBot.toString()));
+        synchronized (matchLock) {
+            if (sender.foundMatch || recipient.foundMatch
+                    || !recipient.isAvailableFor(sender)) {
+                return false;
+            }
+
+            request.requestStatus = MatchRequestStatus.ACCEPTED;
+
+            int messagesLimit = ThreadLocalRandom.current()
+                    .nextInt(Bot.minMessagesForOneBot, Bot.maxMessagesForOneBot + 1);
+
+            sender.addInitialChatHistory(sender.getSummaryPersonality(), recipient.getSummaryPersonality());
+            sender.chatHistory.add(List.of(sender.getName(), request.firstMessage));
+            recipient.addInitialChatHistory(recipient.getSummaryPersonality(), sender.getSummaryPersonality());
+            recipient.chatHistory.add(List.of(sender.getName(), request.firstMessage));
+
+            sender.matchedBot = recipient;
+            recipient.matchedBot = sender;
+            sender.messagesLimit = messagesLimit;
+            recipient.messagesLimit = messagesLimit;
+            sender.chatDecision = null;
+            recipient.chatDecision = null;
+
+            // first message (pickup line) was already written by sender, recipient answers
+            sender.wroteMessages = 1;
+            recipient.wroteMessages = 0;
+            sender.turnToTextOverRead.set(false);
+            recipient.turnToTextOverRead.set(true);
+
+            // set last: bot cycles start chatting when they see it
+            sender.foundMatch = true;
+            recipient.foundMatch = true;
+        }
+        return true;
+    }
+
+    private static void sendMessageInChat(Bot bot) {
+        Bot partner = bot.matchedBot;
+
+        Platform.runLater(() -> addLastAction(bot, "writing message to " + partner.toString()));
 
         try {
             Thread.sleep(OneTick.TICK_MILLISECONDS);
 
             Platform.runLater(() -> addLastAction(bot, "waiting for ai api response"));
 
-            String nextPhrase = bot.generateResponseToTheText(
-                    bot.chatHistory
-                            + System.lineSeparator()
-                            + "Continue dialogue").getFirst();
+            String task = String.format("Continue the dialogue: write your next message to %s. Write only text of message.",
+                    partner.getName());
+            if (bot.wroteMessages + 1 >= bot.messagesLimit) {
+                task += " It is your last message in this chat.";
+            }
+
+            String nextPhrase = bot.generateResponseToTheText(bot.chatPromptForAi(task)).getFirst();
 
             bot.chatHistory.add(List.of(bot.getName(), nextPhrase));
             Platform.runLater(() -> addLastAction(bot, "sent " + nextPhrase));
-            bot.matchedBot.chatHistory.add(List.of(bot.getName(), nextPhrase));
-            Platform.runLater(() -> addLastNotification(bot.matchedBot, bot.getName() + ": " + nextPhrase));
+            partner.chatHistory.add(List.of(bot.getName(), nextPhrase));
+            Platform.runLater(() -> addLastNotification(partner, bot.getName() + ": " + nextPhrase));
+
+            bot.wroteMessages++;
+            passTurn(bot, partner);
         } catch (InterruptedException e) {
             System.out.println(bot.getName() + " was interrupted sending message");
+            Thread.currentThread().interrupt();
         }
     }
 
     private static void readMessageInChat(Bot bot) {
+        Bot partner = bot.matchedBot;
+        if (partner == null) {
+            return;
+        }
+        String waitingText = "waiting for message from " + partner.getName();
 
+        Platform.runLater(() -> {
+            if (!Objects.equals(
+                    texts.get(Bot.getGeneratedHashForIndexedActionLabel(bot.getName(), 0)).getText(),
+                    waitingText)) {
+                addLastAction(bot, waitingText);
+            }
+        });
+    }
+
+    // turn goes to partner: set own turn first, partner starts acting only after that
+    private static void passTurn(Bot bot, Bot partner) {
+        bot.turnToTextOverRead.set(false);
+        partner.turnToTextOverRead.set(true);
+    }
+
+    /**
+     * Both bots wrote all their messages. Bot decides whether it wants to date partner.
+     * The bot that decides second finishes the chat for both.
+     * Turns make it safe: only one bot of chat acts at a time.
+     */
+    private static void decideAfterChat(Bot bot) {
+        Bot partner = bot.matchedBot;
+
+        if (bot.chatDecision == null) {
+            Platform.runLater(() -> addLastAction(bot, "thinking about dating " + partner.toString()));
+
+            String task = String.format("""
+                    The chat is over.
+                    Answer ACCEPT if you want to start dating %s, or REJECT if you want to stop talking.""",
+                    partner.getName());
+
+            Decision decision = bot.generateAcceptance(bot.chatPromptForAi(task));
+            bot.chatDecision = decision;
+
+            Platform.runLater(() -> addLastAction(bot, decision == Decision.ACCEPT
+                    ? "wants to date " + partner.getName()
+                    : "doesn't want to talk with " + partner.getName() + " anymore"));
+        }
+
+        if (partner.chatDecision == null) {
+            passTurn(bot, partner);
+            return;
+        }
+
+        finishChat(bot, partner);
+    }
+
+    private static void finishChat(Bot bot, Bot partner) {
+        if (bot.chatDecision == Decision.ACCEPT && partner.chatDecision == Decision.ACCEPT) {
+            // finished state: bot cycles of both bots stop
+            Platform.runLater(() -> {
+                addLastNotification(bot, "started dating " + partner.getName());
+                addLastNotification(partner, "started dating " + bot.getName());
+            });
+            bot.isDating = true;
+            partner.isDating = true;
+            System.out.println(bot.getName() + " and " + partner.getName() + " are dating now");
+        }
+        else {
+            bot.blockedBots.add(partner);
+            partner.blockedBots.add(bot);
+
+            Platform.runLater(() -> {
+                addLastNotification(bot, "stopped talking with " + partner.getName() + " (blocked)");
+                addLastNotification(partner, "stopped talking with " + bot.getName() + " (blocked)");
+            });
+
+            bot.resetChat();
+            partner.resetChat();
+            // set last: bots return to dating program
+            bot.foundMatch = false;
+            partner.foundMatch = false;
+            System.out.println(bot.getName() + " and " + partner.getName() + " stopped talking");
+        }
     }
 
     private static void chattingWithAnotherBotCommand(Bot bot) {
-        if (bot.wroteMessages == 0) {
-            bot.matchedBot.turnToTextOverRead.set(false);
-            bot.turnToTextOverRead.set(true);
+        if (!bot.turnToTextOverRead.get()) {
+            readMessageInChat(bot);
+            return;
         }
-        if (bot.turnToTextOverRead.get()) {
+        if (bot.matchedBot == null) {
+            return;
+        }
+
+        if (bot.wroteMessages < bot.messagesLimit) {
             sendMessageInChat(bot);
         }
-        else if (!bot.turnToTextOverRead.get()) {
-            readMessageInChat(bot);
+        else if (bot.matchedBot.wroteMessages >= bot.matchedBot.messagesLimit) {
+            decideAfterChat(bot);
+        }
+        else {
+            // bot wrote all messages, but partner didn't
+            passTurn(bot, bot.matchedBot);
         }
     }
 }
