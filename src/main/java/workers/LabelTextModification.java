@@ -1,6 +1,7 @@
 package workers;
 
 import entity.Bot;
+import javafx.application.Platform;
 import javafx.scene.control.Label;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.VBox;
@@ -95,25 +96,52 @@ public class LabelTextModification {
         }
     }
 
+    /**
+     * Saves action in history with current app-time and shows it.
+     * Called from bot threads: blocks while time is stopped by user, so nothing new appears during the stop.
+     */
     public static void addLastAction(Bot bot, String actionText) {
-        String action0 = texts.get(Bot.getGeneratedHashForIndexedActionLabel(bot.getName(), 0)).getText();
-        String action1;
-        setText(Bot.getGeneratedHashForIndexedActionLabel(bot.getName(), 0), actionText);
-        for (int i = 1; i < visibleActions; i++) {
-            action1 = texts.get(Bot.getGeneratedHashForIndexedActionLabel(bot.getName(), i)).getText();
-            setText(Bot.getGeneratedHashForIndexedActionLabel(bot.getName(), i), action0);
-            action0 = action1;
-        }
+        TimerThread.runWhenTimeActivated(() ->
+                History.addAction(bot, TimerThread.getAppMinutes(), actionText));
+        Platform.runLater(() -> renderBot(bot));
     }
 
     public static void addLastNotification(Bot bot, String notificationText) {
-        String notification0 = texts.get(Bot.getGeneratedHashForIndexedNotificationLabel(bot.getName(), 0)).getText();
-        String notification1;
-        setText(Bot.getGeneratedHashForIndexedNotificationLabel(bot.getName(), 0), notificationText);
-        for (int i = 1; i < visibleActions; i++) {
-            notification1 = texts.get(Bot.getGeneratedHashForIndexedNotificationLabel(bot.getName(), i)).getText();
-            setText(Bot.getGeneratedHashForIndexedNotificationLabel(bot.getName(), i), notification0);
-            notification0 = notification1;
+        TimerThread.runWhenTimeActivated(() ->
+                History.addNotification(bot, TimerThread.getAppMinutes(), notificationText));
+        Platform.runLater(() -> renderBot(bot));
+    }
+
+    // ---------- rendering (FX thread only) ----------
+
+    // shows actions and notifications of bot as they were at the shown moment (live or viewed past)
+    public static void renderBot(Bot bot) {
+        long shownMinutes = TimerThread.getShownMinutes();
+
+        List<String> lastActions = History.lastActions(bot, shownMinutes, visibleActions);
+        for (int i = 0; i < visibleActions; i++) {
+            setText(Bot.getGeneratedHashForIndexedActionLabel(bot.getName(), i),
+                    i < lastActions.size() ? lastActions.get(i) : "");
+        }
+
+        List<String> lastNotifications = History.lastNotifications(bot, shownMinutes, visibleNotifications);
+        for (int i = 0; i < visibleNotifications; i++) {
+            setText(Bot.getGeneratedHashForIndexedNotificationLabel(bot.getName(), i),
+                    i < lastNotifications.size() ? lastNotifications.get(i) : "");
+        }
+    }
+
+    public static void refreshStatus() {
+        setText("timerStatus", TimerThread.statusText());
+    }
+
+    public static void refreshAll() {
+        setText("time", TimerThread.minutesToDayTime(TimerThread.getShownMinutes()));
+        refreshStatus();
+        if (DatingProgram.bots != null) {
+            for (Bot bot : DatingProgram.bots) {
+                renderBot(bot);
+            }
         }
     }
 }

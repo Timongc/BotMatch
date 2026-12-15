@@ -31,13 +31,14 @@ public class BotMatchApplication extends Application {
     public void start(Stage stage) {
 
         // Top structure
-        Button button1 = new Button("-1m");
-        Label time = new Label(TimerThread.getTime());
-        Button button2 = new Button("+1m");
+        // move through history while time is stopped
+        Button button1 = new Button("-" + OneTick.TICK_APP_MINUTES + "m");
+        Label time = new Label(TimerThread.minutesToDayTime(TimerThread.getAppMinutes()));
+        Button button2 = new Button("+" + OneTick.TICK_APP_MINUTES + "m");
 
         Button continueTimeButton = new Button("continue");
         Button stopTimeButton = new Button("stop");
-        Label timerStatusLabel = new Label(isTimeActivated.toString());
+        Label timerStatusLabel = new Label(TimerThread.statusText());
 
         continueTimeButton.relocate(250, 20);
         stopTimeButton.relocate(350, 20);
@@ -48,8 +49,8 @@ public class BotMatchApplication extends Application {
 
         // Timer controls
         button1.relocate(LEFT_COLUMN_X, 20);
-        time.relocate(LEFT_COLUMN_X + 60, 20);
-        button2.relocate(LEFT_COLUMN_X + 150, 20);
+        time.relocate(LEFT_COLUMN_X + 70, 20);
+        button2.relocate(LEFT_COLUMN_X + 170, 20);
 
         time.setStyle(styleOfLabels);
 
@@ -79,21 +80,35 @@ public class BotMatchApplication extends Application {
         stage.show();
 
         // Button logic
-        button1.setOnAction(event ->
-                setText("time", texts.get("time").getText() + "-1"));
+        Runnable updateButtons = () -> {
+            boolean running = isTimeActivated.get();
+            button1.setDisable(running);
+            button2.setDisable(running);
+            continueTimeButton.setDisable(running);
+            stopTimeButton.setDisable(!running);
+        };
+        updateButtons.run();
+        refreshAll();
 
-        button2.setOnAction(event ->
-                setText("time", texts.get("time").getText() + "+1"));
+        button1.setOnAction(event -> TimerThread.moveViewedTime(-OneTick.TICK_APP_MINUTES));
 
-        continueTimeButton.setOnAction(event -> TimerThread.reactivateTimer());
+        button2.setOnAction(event -> TimerThread.moveViewedTime(OneTick.TICK_APP_MINUTES));
 
-        stopTimeButton.setOnAction(event -> TimerThread.stopTimer());
+        continueTimeButton.setOnAction(event -> {
+            TimerThread.reactivateTimer();
+            updateButtons.run();
+        });
+
+        stopTimeButton.setOnAction(event -> {
+            TimerThread.stopTimer();
+            updateButtons.run();
+        });
     }
 
     @Override
     public void stop() {
-        executor.shutdown();
-        timeExecutor.shutdown();
+        executor.shutdownNow();
+        timeExecutor.shutdownNow();
     }
 
     /*@Override
@@ -231,6 +246,8 @@ public class BotMatchApplication extends Application {
                 new SynchronousQueue<>());
 
         for (Bot bot : initialBots) {
+            // registered before bot thread starts, so time never goes further without bot's first step
+            TimerThread.registerBot(bot);
             Future<?> future = executor.submit(() -> BotCycle.cycle(bot));
 
             threads.add(future);
