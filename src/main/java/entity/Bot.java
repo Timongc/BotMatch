@@ -41,8 +41,6 @@ public class Bot {
 
     private String summaryPersonality;
 
-    public Boolean sendingRequestOverChecking = true;
-
     public final HashMap<List<String>, String> timetable;
 
     // fields below are written by both bots of the chat (from different threads), so they are volatile
@@ -217,11 +215,17 @@ public class Bot {
     }
 
 
-    public List<String> generateResponseToTheText(String requestText) {
+    /**
+     * instructions - who the bot is (system prompt, see aiApiInstructions), requestText - chat and task.
+     */
+    public List<String> generateResponseToTheText(String instructions, String requestText) {
         OpenAIClient client = OpenAIOkHttpClient.builder().apiKey(ApiKey.getApiKey()).build();
 
-        ResponseCreateParams params =
-                ResponseCreateParams.builder().input(requestText).model("gpt-4.1-mini").build(); //gpt-6.2-astra
+        ResponseCreateParams params = ResponseCreateParams.builder()
+                .model("gpt-4.1-mini") //gpt-6.2-astra
+                .instructions(instructions)
+                .input(requestText)
+                .build();
 
         Response response = client.responses().create(params);
         return response.output().stream()
@@ -229,9 +233,10 @@ public class Bot {
                 .flatMap(message -> message.content().stream())
                 .flatMap(content -> content.outputText().stream())
                 .map(ResponseOutputText::text)
+                .map(this::cleanMessage)
                 .toList();
     }
-    public Decision generateAcceptance(String requestText) {
+    public Decision generateAcceptance(String instructions, String requestText) {
 
         OpenAIClient client = OpenAIOkHttpClient.builder()
                 .apiKey(ApiKey.getApiKey())
@@ -240,6 +245,7 @@ public class Bot {
         StructuredResponseCreateParams<AIResponse> params =
                 ResponseCreateParams.builder()
                         .model("gpt-4.1-mini")
+                        .instructions(instructions)
                         .input(requestText)
                         .text(AIResponse.class)
                         .build();
@@ -256,19 +262,51 @@ public class Bot {
                 .orElseThrow();
     }
 
-    public static String aiApiRequestPersonalities(String botPersonality, String candidatePersonality) {
-        return String.format("""
-                Your personality: %s.
-                Person's personality: %s.""",
-                botPersonality,
-                candidatePersonality);
+    /**
+     * System prompt: AI plays the bot, with bot's personality, and knows partner's profile.
+     */
+    public static String aiApiInstructions(Bot bot, Bot partner) {
+        return aiApiRequestPersonalities(bot, partner)
+                + System.lineSeparator()
+                + aiApiRequestRules(bot);
     }
-    public static String aiApiRequestRules() {
-        return """
+
+    public static String aiApiRequestPersonalities(Bot bot, Bot partner) {
+        return String.format("""
+                You are %1$s, a real person on a dating platform, looking for a boyfriend or girlfriend.
+                Who you are:
+                %2$s
+
+                Profile of %3$s, the person you are talking with:
+                %4$s
+                """,
+                bot.getName(),
+                bot.getSummaryPersonality().strip(),
+                partner.getName(),
+                partner.getSummaryPersonality().strip());
+    }
+    public static String aiApiRequestRules(Bot bot) {
+        return String.format("""
                 Rules:
-                - You are on a dating platform to find a boyfriend or girlfriend.
-                - Speak naturally, like a human.
-                - Keep responses very short and simple, maximum 7 words.""";
+                - Stay in character: text exactly like %1$s would - with %1$s's age, interests, job, money situation and mood.
+                - Talk about your own life and interests when it fits, react to what the other person says.
+                - Your interest in the other person depends on whether their personality suits you. You don't have to like everyone.
+                - Speak naturally, like a human texting. Never say that you are an AI or a bot.
+                - Keep messages very short and simple, maximum 7 words.
+                - Write only the text of your message, without your name or quotes.""",
+                bot.getName());
+    }
+
+    // AI sometimes answers like "Jake: hi" or "\"hi\"" - only text of message is needed
+    private String cleanMessage(String text) {
+        String cleaned = text.strip();
+        if (cleaned.startsWith(getName() + ":")) {
+            cleaned = cleaned.substring(getName().length() + 1).strip();
+        }
+        if (cleaned.length() >= 2 && cleaned.startsWith("\"") && cleaned.endsWith("\"")) {
+            cleaned = cleaned.substring(1, cleaned.length() - 1).strip();
+        }
+        return cleaned;
     }
 
     public String getNamedChatHistory() {
@@ -284,19 +322,17 @@ public class Bot {
         return dialogue.toString();
     }
 
-    public static String initialChatText(String botPersonality, String candidatePersonality) {
-        return aiApiRequestRules()
-                + System.lineSeparator()
-                + aiApiRequestPersonalities(botPersonality, candidatePersonality);
+    // system prompt of current chat, saved as first element of chat history
+    public String chatInstructionsForAi() {
+        return chatHistory.get(0).get(1);
     }
 
-    // prompt for ai: rules + personalities + dialogue so far + task
+    // request for ai: dialogue so far + task (who the bot is, is in chatInstructionsForAi)
     public String chatPromptForAi(String task) {
-        return chatHistory.get(0).get(1)
-                + System.lineSeparator()
-                + "Dialogue so far:"
+        return "Chat so far:"
                 + System.lineSeparator()
                 + getNamedChatHistory()
+                + System.lineSeparator()
                 + task;
     }
 
@@ -310,8 +346,8 @@ public class Bot {
         turnToTextOverRead.set(false);
     }
 
-    public String addInitialChatHistory(String botPersonality, String candidatePersonality) {
-        String initialChatHistory = initialChatText(botPersonality, candidatePersonality);
+    public String addInitialChatHistory(Bot partner) {
+        String initialChatHistory = aiApiInstructions(this, partner);
 
         chatHistory = new ArrayList<>();
         System.out.println("initial chat is ready in f");
