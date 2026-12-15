@@ -1,6 +1,7 @@
 import config.OneTick;
 import entity.Bot;
 import javafx.application.Application;
+import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
@@ -10,6 +11,7 @@ import javafx.scene.layout.*;
 import javafx.stage.Stage;
 import workers.BotCycle;
 import workers.BotSetupScreen;
+import workers.ChatWindow;
 import workers.DatingProgram;
 import workers.TimerThread;
 
@@ -34,6 +36,8 @@ public class BotMatchApplication extends Application {
 
         stage.setTitle("BotMatch");
         stage.setScene(new Scene(setupScreen.create(), WINDOW_WIDTH, WINDOW_HEIGHT));
+        // chat window must not keep app alive
+        stage.setOnCloseRequest(event -> Platform.exit());
         stage.show();
     }
 
@@ -48,6 +52,11 @@ public class BotMatchApplication extends Application {
         Button continueTimeButton = new Button("continue");
         Button stopTimeButton = new Button("stop");
         Label timerStatusLabel = new Label(TimerThread.statusText());
+        // chats of pairs of bots
+        Button chatsButton = new Button("chats");
+        chatsButton.relocate(WINDOW_WIDTH - 90, 20);
+        chatsButton.setStyle(styleOfButtons);
+        chatsButton.setOnAction(event -> ChatWindow.open());
 
         continueTimeButton.relocate(250, 20);
         stopTimeButton.relocate(350, 20);
@@ -77,7 +86,7 @@ public class BotMatchApplication extends Application {
         // Add everything to Pane
         pane.getChildren().addAll(
                 button1, time, button2,
-                continueTimeButton, stopTimeButton, timerStatusLabel
+                continueTimeButton, stopTimeButton, timerStatusLabel, chatsButton
         );
 
         // Scene

@@ -153,6 +153,7 @@ public class BotCycle {
 
         // request is visible for candidate only when its first message is ready
         request.firstMessage = pickupLine;
+        request.sentAtAppMinutes = TimerThread.getAppMinutes();
         botCandidate.addRequest(request);
 
         addLastAction(bot, String.format("%s texted %s with message: %s", bot, botCandidate, pickupLine));
@@ -196,6 +197,7 @@ public class BotCycle {
                 continue;
             }
             Bot.updateElo(bot, request.sender, true);
+            ChatLog.startChat(request.sender, request.recipient, request.sentAtAppMinutes, request.firstMessage);
             addLastAction(bot, String.format("%s accepted match-request from %s", request.recipient, request.sender));
             addLastNotification(request.sender, String.format("%s accepted your match-request", request.recipient));
 
@@ -273,6 +275,7 @@ public class BotCycle {
         partner.chatHistory.add(List.of(bot.getName(), nextPhrase));
         addLastAction(bot, "sent " + nextPhrase);
         addLastNotification(partner, bot.getName() + ": " + nextPhrase);
+        ChatLog.addMessage(bot, partner, nextPhrase);
 
         bot.wroteMessages++;
         passTurn(bot, partner);
@@ -320,6 +323,9 @@ public class BotCycle {
             addLastAction(bot, decision == Decision.ACCEPT
                     ? "wants to date " + partner.getName()
                     : "doesn't want to talk with " + partner.getName() + " anymore");
+            ChatLog.addEvent(bot, partner, decision == Decision.ACCEPT
+                    ? bot.getName() + " wants to date " + partner.getName()
+                    : bot.getName() + " wants to stop talking");
         }
 
         if (partner.chatDecision == null) {
@@ -334,6 +340,7 @@ public class BotCycle {
         if (bot.chatDecision == Decision.ACCEPT && partner.chatDecision == Decision.ACCEPT) {
             addLastNotification(bot, "started dating " + partner.getName());
             addLastNotification(partner, "started dating " + bot.getName());
+            ChatLog.addEvent(bot, partner, "❤ " + bot.getName() + " and " + partner.getName() + " started dating");
             // finished state: bot cycles of both bots stop
             bot.isDating = true;
             partner.isDating = true;
@@ -345,6 +352,7 @@ public class BotCycle {
 
             addLastNotification(bot, "stopped talking with " + partner.getName() + " (blocked)");
             addLastNotification(partner, "stopped talking with " + bot.getName() + " (blocked)");
+            ChatLog.addEvent(bot, partner, bot.getName() + " and " + partner.getName() + " stopped talking and blocked each other");
 
             bot.resetChat();
             partner.resetChat();

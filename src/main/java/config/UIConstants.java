@@ -53,4 +53,12 @@ public final class UIConstants {
     public static final int visibleActions = 5;
 
     public static final int visibleNotifications = 5;
+
+    // Chat window
+    public static final int CHAT_WINDOW_WIDTH = 650;
+    public static final int CHAT_WINDOW_HEIGHT = 750;
+    public static final int CHAT_BUBBLE_MAX_WIDTH = 400;
+    public static final String CHAT_BACKGROUND_COLOR = "#17212b";
+    public static final String CHAT_LEFT_BUBBLE_COLOR = "#2b5278";
+    public static final String CHAT_RIGHT_BUBBLE_COLOR = "#3d6b47";
 }

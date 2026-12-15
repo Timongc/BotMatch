@@ -143,5 +143,6 @@ public class LabelTextModification {
                 renderBot(bot);
             }
         }
+        ChatWindow.refreshIfOpen();
     }
 }

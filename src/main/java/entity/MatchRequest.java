@@ -11,4 +11,6 @@ public class MatchRequest {
 
     // first message (pickup line) of sender, recipient reads it when request is accepted
     public String firstMessage;
+    // app-time when first message was sent
+    public long sentAtAppMinutes;
 }
