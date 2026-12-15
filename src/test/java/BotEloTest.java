@@ -30,13 +30,29 @@ public class BotEloTest {
     }
 
     @Test
-    void acceptedBeautyOfCandidate_usesEloTolerance() {
+    void acceptedBeautyOfCandidate_comparesWithIdealCandidateElo_whichFallsThroughTime() {
         Bot roze = new Bot("Roze", 1200, "");
-        Bot denis = new Bot("Denis", 1200 - Bot.ELO_TOLERANCE, "");
-        Bot natan = new Bot("Natan", 1200 - Bot.ELO_TOLERANCE - 1, "");
+        Bot natan = new Bot("Natan", 800, "");
 
-        assertTrue(roze.acceptedBeautyOfCandidate(denis));
         assertFalse(roze.acceptedBeautyOfCandidate(natan));
+
+        // 400 elo at 30 per hour -> after 13h20m Roze accepts Natan
+        roze.decayIdealCandidateElo(13 * 60);
+        assertFalse(roze.acceptedBeautyOfCandidate(natan));
+        roze.decayIdealCandidateElo(20);
+        assertTrue(roze.acceptedBeautyOfCandidate(natan));
+
+        roze.resetIdealCandidateElo();
+        assertEquals(1200, roze.getIdealCandidateElo());
+    }
+
+    @Test
+    void decayIdealCandidateElo_doesNotFallBelowMinimum() {
+        Bot natan = new Bot("Natan", 100, "");
+
+        natan.decayIdealCandidateElo(24 * 60);
+
+        assertEquals(Bot.MIN_IDEAL_ELO, natan.getIdealCandidateElo());
     }
 
     @Test

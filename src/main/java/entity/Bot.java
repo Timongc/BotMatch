@@ -27,8 +27,14 @@ public class Bot {
     // elo-rating, replaces old list of beauty-parameters. Changes after every evaluation (see updateElo)
     private volatile int elo;
     public static final int ELO_K_FACTOR = 32;
-    // bot likes candidate if candidate's elo is not lower than (own elo - ELO_TOLERANCE)
-    public static final int ELO_TOLERANCE = 150;
+    // bot likes candidate if candidate's elo is not lower than idealCandidateElo.
+    // At start (and after every match) ideal is equal to own elo, without matches it falls through app-time,
+    // so even bots with small elo get matches eventually
+    private volatile int idealCandidateElo;
+    public static final int IDEAL_ELO_DECAY_PER_HOUR = 30;
+    public static final int MIN_IDEAL_ELO = 0;
+    // last app-time bot saw, to count how much time passed without matches
+    public volatile String lastSeenTime;
     private static final Object eloLock = new Object();
 
     private final List<MatchRequest> receivedRequests;
@@ -60,6 +66,7 @@ public class Bot {
     public Bot(String name, int elo, String summaryPersonality) {
         this.name = name;
         this.elo = elo;
+        this.idealCandidateElo = elo;
         this.timetable = Timetable.defaultTimetable();
         this.receivedRequests = new CopyOnWriteArrayList<>();
         this.summaryPersonality = summaryPersonality;
@@ -67,6 +74,7 @@ public class Bot {
     public Bot(String name, int elo, String summaryPersonality, HashMap<List<String>, String> timetable) {
         this.name = name;
         this.elo = elo;
+        this.idealCandidateElo = elo;
         this.timetable = timetable;
         this.receivedRequests = new CopyOnWriteArrayList<>();
         this.summaryPersonality = summaryPersonality;
@@ -74,11 +82,27 @@ public class Bot {
 
     //the same as acceptedBeautyOfCandidate-function for now
     public boolean analyzeBeautyWhetherSendRequest(Bot candidate) {
-        return candidate.getElo() >= this.getElo() - ELO_TOLERANCE;
+        return candidate.getElo() >= this.getIdealCandidateElo();
     }
 
     public boolean acceptedBeautyOfCandidate(Bot candidate) {
-        return candidate.getElo() >= this.getElo() - ELO_TOLERANCE;
+        return candidate.getElo() >= this.getIdealCandidateElo();
+    }
+
+    public int getIdealCandidateElo() {
+        return idealCandidateElo;
+    }
+
+    // app-time passed without matches - bot becomes less picky
+    public void decayIdealCandidateElo(int appMinutesPassed) {
+        int decay = appMinutesPassed * IDEAL_ELO_DECAY_PER_HOUR / 60;
+        idealCandidateElo = Math.max(MIN_IDEAL_ELO, idealCandidateElo - decay);
+    }
+
+    // bot got a match - it is back to looking for someone at least as good as itself
+    public void resetIdealCandidateElo() {
+        idealCandidateElo = elo;
+        lastSeenTime = null;
     }
 
     /**

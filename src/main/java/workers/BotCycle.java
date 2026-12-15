@@ -37,6 +37,7 @@ public class BotCycle {
                 }
 
                 String currentTime = TimerThread.getTime();
+                decayIdealCandidateEloThroughTime(bot, currentTime);
                 List<String> actionInterval = TimerThread.findTimeInIntervals(currentTime, bot.timetable.keySet());
 
                 if (actionInterval.isEmpty()) {
@@ -74,6 +75,21 @@ public class BotCycle {
         }
     }
 
+    // ideal candidate elo falls for every app-minute that passed since bot checked time last
+    private static void decayIdealCandidateEloThroughTime(Bot bot, String currentTime) {
+        if (currentTime == null || currentTime.equals(bot.lastSeenTime)) {
+            return;
+        }
+        if (bot.lastSeenTime != null) {
+            int minutesPassed = Math.floorMod(
+                    TimerThread.convertStringTimeToMinutes(currentTime)
+                            - TimerThread.convertStringTimeToMinutes(bot.lastSeenTime),
+                    24 * 60);
+            bot.decayIdealCandidateElo(minutesPassed);
+        }
+        bot.lastSeenTime = currentTime;
+    }
+
     private static Runnable taskFromString(Bot bot, String commandName) {
         if (commandName.equals("checking dating program")) {
             return () -> checkingDatingProgramCommand(bot);
@@ -109,8 +125,9 @@ public class BotCycle {
 
             Thread.sleep(OneTick.TICK_MILLISECONDS);
 
-            Platform.runLater(() -> addLastAction(bot, String.format("%s is analyzing %s %n",
+            Platform.runLater(() -> addLastAction(bot, String.format("%s (looking for elo >= %d) is analyzing %s %n",
                     bot.toString(),
+                    bot.getIdealCandidateElo(),
                     botCandidate.toString())));
 
             Thread.sleep(OneTick.TICK_MILLISECONDS);
@@ -276,6 +293,8 @@ public class BotCycle {
             recipient.messagesLimit = messagesLimit;
             sender.chatDecision = null;
             recipient.chatDecision = null;
+            sender.resetIdealCandidateElo();
+            recipient.resetIdealCandidateElo();
 
             // first message (pickup line) was already written by sender, recipient answers
             sender.wroteMessages = 1;
