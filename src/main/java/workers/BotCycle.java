@@ -137,9 +137,10 @@ public class BotCycle {
         TimerThread.sleep(300);
 
         // chat history itself is created only when request is accepted (bot can send several requests)
-        String messageForAi = Bot.initialChatText(bot.getSummaryPersonality(), botCandidate.getSummaryPersonality())
-                + System.lineSeparator()
-                + "You found someone you would like to talk with - write first message.";
+        String instructions = Bot.aiApiInstructions(bot, botCandidate);
+        String messageForAi = String.format(
+                "You saw %s's profile and want to talk with them. Write your first message to start the chat.",
+                botCandidate.getName());
 
         addLastAction(bot, "waiting for ai api response with message:");
         TimerThread.sleep(100);
@@ -149,7 +150,7 @@ public class BotCycle {
         addLastAction(bot, String.format("Person's personality: %s",
                 botCandidate.getSummaryPersonality().replaceAll("\\R+", " ")));
 
-        String pickupLine = bot.generateResponseToTheText(messageForAi).getFirst();
+        String pickupLine = bot.generateResponseToTheText(instructions, messageForAi).getFirst();
         // response is used only when time is activated (user could stop time while waiting)
         TimerThread.checkpoint();
 
@@ -229,9 +230,9 @@ public class BotCycle {
             int messagesLimit = ThreadLocalRandom.current()
                     .nextInt(Bot.minMessagesForOneBot, Bot.maxMessagesForOneBot + 1);
 
-            sender.addInitialChatHistory(sender.getSummaryPersonality(), recipient.getSummaryPersonality());
+            sender.addInitialChatHistory(recipient);
             sender.chatHistory.add(List.of(sender.getName(), request.firstMessage));
-            recipient.addInitialChatHistory(recipient.getSummaryPersonality(), sender.getSummaryPersonality());
+            recipient.addInitialChatHistory(sender);
             recipient.chatHistory.add(List.of(sender.getName(), request.firstMessage));
 
             sender.matchedBot = recipient;
@@ -264,13 +265,12 @@ public class BotCycle {
         TimerThread.sleep(OneTick.TICK_MILLISECONDS);
         addLastAction(bot, "waiting for ai api response");
 
-        String task = String.format("Continue the dialogue: write your next message to %s. Write only text of message.",
-                partner.getName());
+        String task = String.format("Write your next message to %s.", partner.getName());
         if (bot.wroteMessages + 1 >= bot.messagesLimit) {
             task += " It is your last message in this chat.";
         }
 
-        String nextPhrase = bot.generateResponseToTheText(bot.chatPromptForAi(task)).getFirst();
+        String nextPhrase = bot.generateResponseToTheText(bot.chatInstructionsForAi(), bot.chatPromptForAi(task)).getFirst();
         TimerThread.checkpoint();
 
         bot.chatHistory.add(List.of(bot.getName(), nextPhrase));
@@ -314,11 +314,12 @@ public class BotCycle {
             addLastAction(bot, "thinking about dating " + partner);
 
             String task = String.format("""
-                    The chat is over.
-                    Answer ACCEPT if you want to start dating %s, or REJECT if you want to stop talking.""",
+                    The chat is over. Decide as %1$s, based on your personality, %2$s's profile and how the chat went.
+                    Answer ACCEPT if you want to start dating %2$s, or REJECT if you want to stop talking.""",
+                    bot.getName(),
                     partner.getName());
 
-            Decision decision = bot.generateAcceptance(bot.chatPromptForAi(task));
+            Decision decision = bot.generateAcceptance(bot.chatInstructionsForAi(), bot.chatPromptForAi(task));
             TimerThread.checkpoint();
             bot.chatDecision = decision;
 
