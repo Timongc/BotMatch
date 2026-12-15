@@ -56,8 +56,13 @@ echo 'export OPENAI_API_KEY="sk-...your key..."' >> ~/.zshrc
 source ~/.zshrc
 ```
 
-**Only in IntelliJ:** *Run → Edit Configurations… → BotMatchApplication → Environment variables* →
-`OPENAI_API_KEY=sk-...your key...`
+**Only in IntelliJ** (if IntelliJ doesn't pick up the variable above). The key has to be in the **Maven
+`javafx:run`** run configuration, because that's how the app is started (step 3):
+1. Run `javafx:run` once from the Maven tool window (step 3). IntelliJ creates the run configuration
+   *BotMatch [javafx:run]*.
+2. *Run → Edit Configurations… → Maven → BotMatch [javafx:run]* → *Environment variables* →
+   `OPENAI_API_KEY=sk-...your key...` → *OK*.
+3. From now on start the app with this configuration (the green ▶ button at the top).
 
 > Fallback: if the variable is not set, the app also looks for a text file with only the key in it at
 > `../sensitiveDate/BotMatch/OpenAIApiKey.txt`, a folder **next to** the project folder, not inside it.
