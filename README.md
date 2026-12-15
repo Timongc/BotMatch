@@ -62,7 +62,10 @@ source ~/.zshrc
 > Fallback: if the variable is not set, the app also looks for a text file with only the key in it at
 > `../sensitiveDate/BotMatch/OpenAIApiKey.txt`, a folder **next to** the project folder, not inside it.
 
-If the key is missing, the start screen shows an orange warning.
+The start screen shows which key is used and where it comes from, e.g.
+`Using OpenAI API key sk-pr...abcd from environment variable OPENAI_API_KEY`. If the key is missing, this line
+is orange. **The environment variable wins over the file**, so if `OPENAI_API_KEY` is set to an old or wrong
+key, the file is ignored.
 
 ## 3. Start the app
 
@@ -129,11 +132,27 @@ You can set a spending limit at [platform.openai.com/settings/organization/limit
 | Problem | Fix |
 |---|---|
 | Orange warning *"OpenAI API key not found"* | Set `OPENAI_API_KEY` (step 2), then **restart** the terminal or IntelliJ, because they read variables at start. |
-| Bots show *"something went wrong: … 401 …"* | The key is wrong or was deleted. Create a new one. |
+| Bots show *"something went wrong: … 401 …"* / *"Incorrect API key"* | Compare the masked key on the start screen with your key on [platform.openai.com/api-keys](https://platform.openai.com/api-keys). If it's a different (old) key, `OPENAI_API_KEY` on your computer holds it: fix or remove it (see below). If it's the same key, it was revoked: create a new one. |
 | *"… 429 …"* / *"insufficient_quota"* | No credit on the OpenAI account, or too many requests. Add credit or wait a bit. |
 | Nothing happens after start | Press **continue**: the app starts stopped. |
 | *"release version 21 not supported"* | Maven uses an older Java. Install Java 21 and set `JAVA_HOME` to it (IntelliJ: Project SDK = 21). |
 | *"mvn is not recognized"* | Maven isn't installed. Start the app from IntelliJ instead (see step 3). |
+
+### Check or remove `OPENAI_API_KEY`
+
+Windows (PowerShell). Show the value, then remove it for good. Restart IntelliJ afterwards:
+
+```powershell
+echo $env:OPENAI_API_KEY
+```
+
+```powershell
+[Environment]::SetEnvironmentVariable("OPENAI_API_KEY", $null, "User")
+```
+
+macOS / Linux: show it with `echo $OPENAI_API_KEY`, and remove the `export OPENAI_API_KEY=...` line from `~/.zshrc` or `~/.bashrc`.
+
+In IntelliJ, also check *Run → Edit Configurations… → Environment variables*: a value there wins over everything.
 
 ## Tests
 
