@@ -1,5 +1,6 @@
 package workers;
 
+import config.ApiKey;
 import config.DefaultBots;
 import config.Timetable;
 import entity.Bot;
@@ -81,8 +82,19 @@ public class BotSetupScreen {
             editor.setManaged(true);
         });
 
+        // without key bots can't write messages - user sees it before starting
+        Label apiKeyWarning = new Label(String.format(
+                "OpenAI API key not found: set environment variable %s and restart the app (see README.md). "
+                        + "Without it bots can't write messages.", ApiKey.ENV_VARIABLE));
+        apiKeyWarning.setStyle(styleOfLabels + "-fx-text-fill: #ffb347;");
+        apiKeyWarning.setWrapText(true);
+        boolean keyMissing = !ApiKey.isConfigured();
+        apiKeyWarning.setVisible(keyMissing);
+        apiKeyWarning.setManaged(keyMissing);
+
         VBox root = new VBox(15,
                 title,
+                apiKeyWarning,
                 new HBox(10, defaultButton, customButton),
                 editor);
         root.setPadding(new Insets(20));
