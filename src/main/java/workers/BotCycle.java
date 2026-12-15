@@ -33,7 +33,7 @@ public class BotCycle {
                 } catch (RuntimeException e) {
                     // f.e. AI api error: step is repeated next tick, time must not get stuck
                     System.out.println(bot.getName() + " step failed: " + e);
-                    addLastAction(bot, "something went wrong (" + e.getClass().getSimpleName() + "), will try again");
+                    addLastAction(bot, "something went wrong: " + shortErrorText(e) + " - will try again");
                 } finally {
                     TimerThread.finishStep(bot);
                 }
@@ -50,6 +50,12 @@ public class BotCycle {
         } finally {
             TimerThread.unregisterBot(bot);
         }
+    }
+
+    // f.e. "OpenAI API key is not set (OPENAI_API_KEY), see README.md"
+    private static String shortErrorText(RuntimeException e) {
+        String text = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage().replaceAll("\\R+", " ");
+        return text.length() > 120 ? text.substring(0, 120) + "..." : text;
     }
 
     private static void step(Bot bot) throws InterruptedException {
