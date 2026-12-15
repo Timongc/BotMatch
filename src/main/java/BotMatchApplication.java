@@ -239,7 +239,7 @@ public class BotMatchApplication extends Application {
     }
 
     private static List<Bot> initializeBots() {
-        Bot jake = new Bot("Jake", List.of(4, 4, 2, 1), """
+        Bot jake = new Bot("Jake", 1100, """
                 Jake is 21 years old and male.
                 He doesn't really have any profession, he just hangs out with friends.
                 He likes active sports, mostly ping-pong.
@@ -247,28 +247,28 @@ public class BotMatchApplication extends Application {
                 Currently, he works as a pizza delivery guy.""",
                 defaultTimetable());
 
-        Bot lisa = new Bot("Lisa", List.of(2, 2, 3, 4), """
+        Bot lisa = new Bot("Lisa", 1100, """
                 Lisa is 24 years old and female.
                 She is a graphic designer, mostly enjoying drawing and photography.
                 She has an average income, working remotely for a small design studio and occasionally taking freelance projects.
                 She also has a small collection of vintage cameras.""",
                 thirtyMinutesFromTwelve());
 
-        Bot natan = new Bot("Natan", List.of(1, 1, 2, 1), """
+        Bot natan = new Bot("Natan", 800, """
                 Natan is 19 years old and male.
                 He is a student, mostly enjoying gaming and basketball.
                 He doesn't have a stable income, occasionally earning money by helping his parents and doing small online jobs.
                 He loves competitive games.""",
                 sixtyMinutesFromFifteen());
 
-        Bot roze = new Bot("Roze", List.of(3, 2, 3, 4), """
+        Bot roze = new Bot("Roze", 1200, """
                 Roze is 27 years old and female.
                 She is a bartender, mostly enjoying traveling and socializing.
                 She has a modest but stable income, mostly spending it on experiences and going out.
                 She also has a pet cat named Milo.""",
                 thirtyMinutesFromSixteen());
 
-        Bot denis = new Bot("Denis", List.of(2, 2, 3, 1), """
+        Bot denis = new Bot("Denis", 950, """
                 Denis is 30 years old and male.
                 He is a mechanic, mostly enjoying cars and fishing.
                 He earns decent money working at a local garage, but he doesn't save much.

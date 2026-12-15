@@ -8,4 +8,7 @@ public class MatchRequest {
     public Bot sender;
 
     public Bot recipient;
+
+    // first message (pickup line) of sender, recipient reads it when request is accepted
+    public String firstMessage;
 }

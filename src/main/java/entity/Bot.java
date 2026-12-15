@@ -1,12 +1,13 @@
 package entity;
 
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import com.openai.models.responses.*;
 import config.ApiKey;
 import config.Timetable;
-import org.apache.commons.lang3.StringUtils;
 import com.openai.client.OpenAIClient;
 import com.openai.client.okhttp.OpenAIOkHttpClient;
 
@@ -23,9 +24,20 @@ public class Bot {
 
     private Integer motivation;
 
-    private final List<Integer> beauty;
+    // elo-rating, replaces old list of beauty-parameters. Changes after every evaluation (see updateElo)
+    private volatile int elo;
+    public static final int ELO_K_FACTOR = 32;
+    // bot likes candidate if candidate's elo is not lower than idealCandidateElo.
+    // At start (and after every match) ideal is equal to own elo, without matches it falls through app-time,
+    // so even bots with small elo get matches eventually
+    private volatile int idealCandidateElo;
+    public static final int IDEAL_ELO_DECAY_PER_HOUR = 30;
+    public static final int MIN_IDEAL_ELO = 0;
+    // last app-time bot saw, to count how much time passed without matches
+    public volatile String lastSeenTime;
+    private static final Object eloLock = new Object();
 
-    private List<MatchRequest> receivedRequests;
+    private final List<MatchRequest> receivedRequests;
 
     private String summaryPersonality;
 
@@ -33,46 +45,89 @@ public class Bot {
 
     public final HashMap<List<String>, String> timetable;
 
-    public Boolean foundMatch = false;
-    public Bot matchedBot;
-    public static final int messageForOneBot = 3;
-    public int wroteMessages = 0;
-    public AtomicBoolean turnToTextOverRead;
-    public List<List<String>> chatHistory;
+    // fields below are written by both bots of the chat (from different threads), so they are volatile
+    public volatile Boolean foundMatch = false;
+    public volatile Bot matchedBot;
+    public static final int minMessagesForOneBot = 3;
+    public static final int maxMessagesForOneBot = 5;
+    // how many messages each bot writes in current chat (random in [min, max], the same for both bots)
+    public volatile int messagesLimit = minMessagesForOneBot;
+    public volatile int wroteMessages = 0;
+    public final AtomicBoolean turnToTextOverRead = new AtomicBoolean(false);
+    public volatile List<List<String>> chatHistory;
+    // decision after chat is over: ACCEPT - start dating, REJECT - stop talking
+    public volatile Decision chatDecision;
 
-    public Boolean isDating = false;
+    // bots this bot stopped talking with. They never match again
+    public final Set<Bot> blockedBots = ConcurrentHashMap.newKeySet();
 
-    public Bot(String name, List<Integer> beauty, String summaryPersonality) {
+    public volatile Boolean isDating = false;
+
+    public Bot(String name, int elo, String summaryPersonality) {
         this.name = name;
-        this.beauty = beauty;
+        this.elo = elo;
+        this.idealCandidateElo = elo;
         this.timetable = Timetable.defaultTimetable();
-        this.receivedRequests = new LinkedList<>();
+        this.receivedRequests = new CopyOnWriteArrayList<>();
         this.summaryPersonality = summaryPersonality;
     }
-    public Bot(String name, List<Integer> beauty, String summaryPersonality, HashMap<List<String>, String> timetable) {
+    public Bot(String name, int elo, String summaryPersonality, HashMap<List<String>, String> timetable) {
         this.name = name;
-        this.beauty = beauty;
+        this.elo = elo;
+        this.idealCandidateElo = elo;
         this.timetable = timetable;
-        this.receivedRequests = new LinkedList<>();
+        this.receivedRequests = new CopyOnWriteArrayList<>();
         this.summaryPersonality = summaryPersonality;
     }
 
     //the same as acceptedBeautyOfCandidate-function for now
     public boolean analyzeBeautyWhetherSendRequest(Bot candidate) {
-        int candidateBeautySummary = candidate.getBeauty().stream().mapToInt(Integer::intValue).sum();
-
-        if (candidateBeautySummary >= 0.8d * this.getBeauty().stream().mapToInt(Integer::intValue).sum()) {
-            return true;
-        }
-        else {
-            return false;
-        }
+        return candidate.getElo() >= this.getIdealCandidateElo();
     }
 
     public boolean acceptedBeautyOfCandidate(Bot candidate) {
-        int candidateBeautySummary = candidate.getBeauty().stream().mapToInt(Integer::intValue).sum();
+        return candidate.getElo() >= this.getIdealCandidateElo();
+    }
 
-        return candidateBeautySummary >= 0.8d * this.getBeauty().stream().mapToInt(Integer::intValue).sum();
+    public int getIdealCandidateElo() {
+        return idealCandidateElo;
+    }
+
+    // app-time passed without matches - bot becomes less picky
+    public void decayIdealCandidateElo(int appMinutesPassed) {
+        int decay = appMinutesPassed * IDEAL_ELO_DECAY_PER_HOUR / 60;
+        idealCandidateElo = Math.max(MIN_IDEAL_ELO, idealCandidateElo - decay);
+    }
+
+    // bot got a match - it is back to looking for someone at least as good as itself
+    public void resetIdealCandidateElo() {
+        idealCandidateElo = elo;
+        lastSeenTime = null;
+    }
+
+    /**
+     * Every evaluation (sending/not sending request, accepting/rejecting request) is an elo-"game"
+     * between evaluator and evaluated bot: evaluated bot wins if it was liked and loses if it wasn't.
+     * So bots that are rejected often lose elo and become less picky, and bots that are liked often gain elo.
+     */
+    public static void updateElo(Bot evaluator, Bot evaluated, boolean evaluatedWasLiked) {
+        synchronized (eloLock) {
+            double expectedEvaluated = 1.0d / (1.0d + Math.pow(10, (evaluator.elo - evaluated.elo) / 400.0d));
+            double scoreEvaluated = evaluatedWasLiked ? 1.0d : 0.0d;
+            int change = (int) Math.round(ELO_K_FACTOR * (scoreEvaluated - expectedEvaluated));
+
+            evaluated.elo += change;
+            evaluator.elo -= change;
+        }
+    }
+
+    // bot is free to start new chat with candidate
+    public boolean isAvailableFor(Bot candidate) {
+        return candidate != this
+                && !this.isDating
+                && !candidate.isDating
+                && !this.blockedBots.contains(candidate)
+                && !candidate.blockedBots.contains(this);
     }
 
     public MatchRequest sendRequest(Bot recipient) {
@@ -102,8 +157,8 @@ public class Bot {
         this.motivation = motivation;
     }
 
-    public List<Integer> getBeauty() {
-        return beauty;
+    public int getElo() {
+        return elo;
     }
 
     public String getSummaryPersonality() {
@@ -131,16 +186,22 @@ public class Bot {
 
     @Override
     public String toString() {
-        return this.getName() + "(" + StringUtils.join(beauty, ' ') + ")";
+        return this.getName() + "(" + elo + ")";
     }
 
+    // returns -1 if there is no available candidate (everyone else is blocked or dating)
     public int findCandidate(List<Bot> bots) {
-        int candidateIndex;
-        do {
-            candidateIndex = new Random().nextInt(bots.size());
-        } while (candidateIndex == bots.indexOf(this));
+        List<Integer> availableIndexes = new ArrayList<>();
+        for (int i = 0; i < bots.size(); i++) {
+            if (isAvailableFor(bots.get(i))) {
+                availableIndexes.add(i);
+            }
+        }
+        if (availableIndexes.isEmpty()) {
+            return -1;
+        }
 
-        return candidateIndex;
+        return availableIndexes.get(new Random().nextInt(availableIndexes.size()));
     }
 
     public String getGeneratedHashForNameLabel() {
@@ -221,10 +282,34 @@ public class Bot {
         return dialogue.toString();
     }
 
+    public static String initialChatText(String botPersonality, String candidatePersonality) {
+        return aiApiRequestRules()
+                + System.lineSeparator()
+                + aiApiRequestPersonalities(botPersonality, candidatePersonality);
+    }
+
+    // prompt for ai: rules + personalities + dialogue so far + task
+    public String chatPromptForAi(String task) {
+        return chatHistory.get(0).get(1)
+                + System.lineSeparator()
+                + "Dialogue so far:"
+                + System.lineSeparator()
+                + getNamedChatHistory()
+                + task;
+    }
+
+    // clears everything about current chat (after chat is finished with stopping talking)
+    public void resetChat() {
+        matchedBot = null;
+        chatHistory = null;
+        chatDecision = null;
+        wroteMessages = 0;
+        messagesLimit = minMessagesForOneBot;
+        turnToTextOverRead.set(false);
+    }
+
     public String addInitialChatHistory(String botPersonality, String candidatePersonality) {
-        String initialChatHistory = aiApiRequestRules()
-                                    + System.lineSeparator()
-                                    + aiApiRequestPersonalities(botPersonality, candidatePersonality);
+        String initialChatHistory = initialChatText(botPersonality, candidatePersonality);
 
         chatHistory = new ArrayList<>();
         System.out.println("initial chat is ready in f");
