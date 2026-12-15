@@ -1,5 +1,4 @@
 import config.OneTick;
-import static config.Timetable.*;
 import entity.Bot;
 import javafx.application.Application;
 import javafx.geometry.Insets;
@@ -10,6 +9,7 @@ import javafx.scene.control.Label;
 import javafx.scene.layout.*;
 import javafx.stage.Stage;
 import workers.BotCycle;
+import workers.BotSetupScreen;
 import workers.DatingProgram;
 import workers.TimerThread;
 
@@ -29,6 +29,15 @@ public class BotMatchApplication extends Application {
 
     @Override
     public void start(Stage stage) {
+        // before the app starts user chooses default bots or creates own
+        BotSetupScreen setupScreen = new BotSetupScreen(bots -> showDatingProgram(stage, bots));
+
+        stage.setTitle("BotMatch");
+        stage.setScene(new Scene(setupScreen.create(), WINDOW_WIDTH, WINDOW_HEIGHT));
+        stage.show();
+    }
+
+    private void showDatingProgram(Stage stage, List<Bot> bots) {
 
         // Top structure
         // move through history while time is stopped
@@ -63,7 +72,7 @@ public class BotMatchApplication extends Application {
         stopTimeButton.setStyle(styleOfButtons);
 
         // Start threads
-        startThreads();
+        startThreads(bots);
 
         // Add everything to Pane
         pane.getChildren().addAll(
@@ -75,9 +84,7 @@ public class BotMatchApplication extends Application {
         Scene scene = new Scene(pane, WINDOW_WIDTH, WINDOW_HEIGHT);
         pane.setStyle("-fx-background-color: " + BACKGROUND_COLOR + ";");
 
-        stage.setTitle("BotMatch");
         stage.setScene(scene);
-        stage.show();
 
         // Button logic
         Runnable updateButtons = () -> {
@@ -107,8 +114,13 @@ public class BotMatchApplication extends Application {
 
     @Override
     public void stop() {
-        executor.shutdownNow();
-        timeExecutor.shutdownNow();
+        // app can be closed on setup screen, before threads are started
+        if (executor != null) {
+            executor.shutdownNow();
+        }
+        if (timeExecutor != null) {
+            timeExecutor.shutdownNow();
+        }
     }
 
     /*@Override
@@ -219,8 +231,7 @@ public class BotMatchApplication extends Application {
         launch(args);
     }
 
-    private void startThreads() {
-        List<Bot> initialBots = initializeBots();
+    private void startThreads(List<Bot> initialBots) {
 
         addInitialBotsToLabels(initialBots);
 
@@ -253,46 +264,6 @@ public class BotMatchApplication extends Application {
             threads.add(future);
         }
         ///
-    }
-
-    private static List<Bot> initializeBots() {
-        Bot jake = new Bot("Jake", 1100, """
-                Jake is 21 years old and male.
-                He doesn't really have any profession, he just hangs out with friends.
-                He likes active sports, mostly ping-pong.
-                He doesn't have much money, generally earning it from part-time jobs.
-                Currently, he works as a pizza delivery guy.""",
-                defaultTimetable());
-
-        Bot lisa = new Bot("Lisa", 1100, """
-                Lisa is 24 years old and female.
-                She is a graphic designer, mostly enjoying drawing and photography.
-                She has an average income, working remotely for a small design studio and occasionally taking freelance projects.
-                She also has a small collection of vintage cameras.""",
-                thirtyMinutesFromTwelve());
-
-        Bot natan = new Bot("Natan", 800, """
-                Natan is 19 years old and male.
-                He is a student, mostly enjoying gaming and basketball.
-                He doesn't have a stable income, occasionally earning money by helping his parents and doing small online jobs.
-                He loves competitive games.""",
-                sixtyMinutesFromFifteen());
-
-        Bot roze = new Bot("Roze", 1200, """
-                Roze is 27 years old and female.
-                She is a bartender, mostly enjoying traveling and socializing.
-                She has a modest but stable income, mostly spending it on experiences and going out.
-                She also has a pet cat named Milo.""",
-                thirtyMinutesFromSixteen());
-
-        Bot denis = new Bot("Denis", 950, """
-                Denis is 30 years old and male.
-                He is a mechanic, mostly enjoying cars and fishing.
-                He earns decent money working at a local garage, but he doesn't save much.
-                He also enjoys fixing old motorcycles.""",
-                ninetyMinutesFromSeventeen());
-
-        return List.of(jake, lisa, natan, roze, denis);
     }
 
     private void addInitialBotsToLabels(List<Bot> bots) {

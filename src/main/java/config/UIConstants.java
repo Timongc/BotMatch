@@ -18,8 +18,8 @@ public final class UIConstants {
     public static final int BOT_ROW_HEIGHT = 270;
 
     // Bot label positions
-    public static final int BOT_NAME_WIDTH = 50;
-    public static final int BOT_TEXT_OFFSET_X = 55;
+    public static final int BOT_NAME_WIDTH = 100;
+    public static final int BOT_TEXT_OFFSET_X = 105;
 
     // Action labels
     public static final int ACTION_START_OFFSET_Y = 0;
@@ -31,7 +31,7 @@ public final class UIConstants {
     public static final int NOTIFICATION_GAP = 10;
 
     // Label dimensions
-    public static final int BOT_TEXT_WIDTH = 745;
+    public static final int BOT_TEXT_WIDTH = 635;
 
     // Styles
     public static final String styleOfLabels = """
